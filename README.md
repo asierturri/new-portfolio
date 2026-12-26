@@ -2,17 +2,66 @@
 
 Portfolio personal con un vestíbulo que conecta las secciones de proyectos, biografía y enlaces.
 
+Consulta el [mapa de notas de las baldosas](docs/mapa-de-notas.md) para diseñar secretos musicales. Se regenera con `npm run map:notes`.
+
 ## Desarrollo
 
-Usa Node.js 22.23.4 o posterior y npm 9.6.5 o posterior. Instala las dependencias con `npm ci`. En Windows, usa `npm.cmd` si PowerShell bloquea el script `npm.ps1`.
+Usa Node.js 22.23.4 o posterior y npm 9.6.5 o posterior. Desde la raíz del proyecto, ejecuta
 
-| Comando                | Resultado                              |
-| ---------------------- | -------------------------------------- |
-| `npm run dev`          | Servidor de desarrollo                 |
-| `npm run check`        | Comprobación de tipos y archivos Astro |
-| `npm run build`        | Sitio estático en `dist/`              |
-| `npm run preview`      | Vista previa local de la compilación   |
-| `npm run format`       | Aplica el formato de Prettier          |
-| `npm run format:check` | Comprueba el formato                   |
+```sh
+npm ci
+npm run dev
+```
 
-La portada y las secciones viven en `src/pages/`. Sus nombres y destinos se editan en `src/navigation.ts`. El estado del proyecto está en [ROADMAP.md](ROADMAP.md) y las convenciones de trabajo están en [AGENTS.md](AGENTS.md).
+Abre la dirección local que muestra Astro. Detén el servidor con Ctrl+C antes de reinstalar las dependencias, ya que Windows puede bloquear los archivos del compilador mientras se usan. Si PowerShell bloquea `npm.ps1`, usa `npm.cmd`.
+
+| Comando                | Resultado                                            |
+| ---------------------- | ---------------------------------------------------- |
+| `npm run dev`          | Servidor de desarrollo                               |
+| `npm run check`        | Comprobación de tipos y archivos Astro               |
+| `npm test`             | Pruebas del plano, movimiento, ascensores y sonido   |
+| `npm run build`        | Verifica tipos y genera el sitio estático en `dist/` |
+| `npm run preview`      | Vista previa local de la compilación                 |
+| `npm run format`       | Aplica el formato de Prettier                        |
+| `npm run format:check` | Comprueba el formato                                 |
+
+## Navegación
+
+Astro genera las rutas a partir de `src/pages/`. Si cambias una ruta, actualiza también su enlace en `src/navigation.ts`. La portada muestra esos enlaces mediante `src/components/lobby/SectionLinks.astro`. Cada sección puede incluir contenido dentro de `<SectionLayout>` después del título.
+
+## Sala de Proyectos
+
+En `/proyectos`, pulsa la mesa a la derecha de la baldosa de llegada. El personaje se sienta y enciende la pantalla. Elige una fila con el ratón, tacto o las flechas y Enter. Escape vuelve al listado. Para apagar la pantalla, camina a otra baldosa. Menú devuelve al personaje al acceso de Proyectos del vestíbulo.
+
+El [catálogo provisional](src/projects/catalog.ts) alimenta tanto la pantalla 3D como la alternativa HTML. La composición actual admite tres entradas breves en español e inglés. Al ampliar el catálogo, añade paginación y comprueba la longitud de los textos en ambos idiomas. Las fichas con URL propia siguen pendientes en el [roadmap](ROADMAP.md).
+
+## Encuadre fijo de escritorio
+
+El vestíbulo conserva el formato 16:9 y 9 × 7 baldosas propias por pantalla. En los bordes se ven las conexiones disponibles. El suelo y el personaje se dibujan a 528 × 297 píxeles lógicos. El lienzo de 1056 × 594 mantiene más detalle en los grabados.
+
+Al redimensionar, CSS escala todo el marco y centra la imagen sobre negro. La cantidad de píxeles de escena por baldosa se mantiene. El tamaño físico de esos píxeles cambia con el espacio disponible. Los márgenes quedan fuera de la zona de juego. Por ahora las ventanas verticales muestran la misma composición a menor escala. La adaptación para móvil queda pendiente.
+
+## Vestíbulo 3D
+
+La luz disminuye en la esquina inferior izquierda, donde apenas se distingue al personaje tanto al inicio como al regresar. Al pasar el ratón se ilumina la baldosa de destino. Haz clic o toca para que cuatro flechas curvas marquen su centro. El personaje camina en línea recta y puedes cambiar su rumbo durante la marcha.
+
+Las baldosas de Proyectos, Sobre mí y Enlaces funcionan como ascensores. Al llegar al centro, el personaje baja con la plataforma y se abre la sección. Los rótulos e iconos están tallados en la superficie. Los surcos oscuros contrastan con la piedra gris clara y reciben la iluminación de la escena. Los enlaces HTML funcionan también durante la carga y sin WebGL. Con movimiento reducido se entra directamente y se desactivan los parpadeos y las flechas animadas.
+
+Cada pulsación válida reproduce una nota suave con Web Audio. La altura depende de la posición de la baldosa en el mundo. El grabado pixel art de Asier Turrillo mantiene una letra por baldosa en todo el rango de tamaños.
+
+La baldosa inferior derecha gira de izquierda a derecha para alternar entre español e inglés. Los tres ascensores bajan y vuelven con los nuevos rótulos a ritmos distintos, sorteados en cada giro. Si el personaje está sobre uno, lo acompaña. El navegador guarda la preferencia en almacenamiento local si está disponible. Las rutas se mantienen en ambos idiomas.
+
+Pulsa una baldosa de la pantalla vecina visible en el borde para cruzar. Con el teclado, usa Tab y Enter. El minimapa marca en blanco la pantalla actual. Las cuatro exteriores están vacías y tienen una única salida hacia el centro.
+
+- `src/lobby/floorPlan.ts` define el encuadre, el punto de aparición y las tres baldosas interactivas. Cada baldosa mide dos unidades. El suelo usa los ejes X y Z, y la altura se mide en Y.
+- `src/lobby/screens.ts` define los vecinos, los bordes transitables y las posiciones de entrada. Las cinco pantallas comparten un suelo continuo. `overlay.ts` coloca los enlaces y actualiza los accesos por teclado y el minimapa.
+- `src/lobby/motion.ts` controla el recorrido, los tiempos y la transición entre estados. Las pruebas están en `tests/motion.test.mjs`.
+- `src/lobby/scene.ts` gestiona la cámara, el raycasting y los recursos de Three.js. `room.ts`, `character.ts` y `lift.ts` construyen la geometría. `dither.ts` aplica una matriz Bayer de 4 × 4 al renderizado de baja resolución.
+- `src/lobby/lobby.ts` conecta los eventos del navegador, la animación y la navegación. En reposo, la respiración y la iluminación se actualizan a menor frecuencia. Ambas se suspenden al ocultar la pestaña o activar el movimiento reducido.
+- `src/lobby/controls.ts` conecta el ratón, el teclado y el tacto con los destinos. `marker.ts` anima las cuatro flechas.
+
+## Dependencias
+
+Los `overrides` de `package.json` se aplican solo a SVGO 4.1.0 para corregir los avisos de `css-what` y `domutils`. Al actualizar SVGO, revisa si se pueden retirar y comprueba la optimización de SVG con estilos y el resultado de `npm audit`.
+
+Consulta el [roadmap](ROADMAP.md) y las [convenciones de trabajo](AGENTS.md).

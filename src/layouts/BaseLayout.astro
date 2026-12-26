@@ -13,11 +13,16 @@ const { title } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/figure.svg" type="image/svg+xml" />
     <title>{title}</title>
   </head>
   <body>
     <main>
       <slot />
     </main>
+    <script>
+      import { setupLanguage } from '../language';
+      setupLanguage();
+    </script>
   </body>
 </html>

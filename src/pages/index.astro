@@ -1,17 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { sections } from '../navigation';
+import Stage from '../components/lobby/Stage.astro';
 ---
 
-<BaseLayout title="Portfolio">
-  <h1>Portfolio</h1>
-  <nav aria-label="Secciones del portfolio">
-    <ul class="section-links">
-      {Object.values(sections).map(({ title, href }) => (
-        <li>
-          <a href={href}>{title}</a>
-        </li>
-      ))}
-    </ul>
-  </nav>
-</BaseLayout>
+<Stage />

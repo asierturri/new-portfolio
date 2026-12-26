@@ -1,0 +1,81 @@
+---
+import { directions, directionIds } from '../../lobby/screens';
+---
+
+<div class="map" role="img" aria-label="Pantalla central" data-map>
+  <span data-cell="center" aria-current="location"></span>
+  {directionIds.map((id) => (
+    <span data-cell={id}></span>
+  ))}
+</div>
+{directionIds.map((id) => (
+  <button
+    type="button"
+    data-exit={id}
+    aria-label={`Ir al ${directions[id].label.toLowerCase()}`}
+  >
+    Ir al {directions[id].label.toLowerCase()}
+  </button>
+))}
+
+<style>
+  .map,
+  button {
+    display: none;
+    position: absolute;
+  }
+
+  :global([data-ready]) .map {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.24cqw;
+    right: var(--inset);
+    top: var(--inset);
+    pointer-events: none;
+  }
+
+  .map span {
+    box-sizing: border-box;
+    width: 1.25cqw;
+    aspect-ratio: 1;
+    border: 1px solid #fff9;
+    background: #1118;
+  }
+
+  .map [aria-current] {
+    background: white;
+    border-color: white;
+  }
+
+  [data-cell='center'] {
+    grid-area: 2 / 2;
+  }
+  [data-cell='north'] {
+    grid-area: 1 / 2;
+  }
+  [data-cell='west'] {
+    grid-area: 2 / 1;
+  }
+  [data-cell='east'] {
+    grid-area: 2 / 3;
+  }
+  [data-cell='south'] {
+    grid-area: 3 / 2;
+  }
+
+  /* Keep screen changes accessible from the keyboard without covering tiles. */
+  :global([data-ready]) button:not([hidden]) {
+    display: block;
+    pointer-events: none;
+    left: 50%;
+    bottom: var(--inset);
+    transform: translateX(-50%);
+    background: #111;
+    color: white;
+    padding: 0.5rem 1rem;
+  }
+
+  button:not(:focus-visible) {
+    clip-path: inset(50%);
+  }
+</style>

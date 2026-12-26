@@ -2,8 +2,8 @@
   color-scheme: dark;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
-  background: #101216;
-  color: #f1f3f5;
+  background: #101010;
+  color: #f5f5f5;
 }
 
 body {
@@ -21,31 +21,10 @@ h1 {
 }
 
 a {
-  color: #bee8ff;
+  color: #e8e8e8;
 }
 
 a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
-}
-
-.section-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-.section-links a {
-  display: flex;
-  align-items: end;
-  min-height: 5rem;
-  padding: 1rem;
-  border: 1px solid #49515d;
-  background: #1d222b;
-}
-
-.section-links a:hover {
-  background: #293343;
 }

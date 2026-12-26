@@ -1,0 +1,85 @@
+---
+import { catalog } from '../../projects/catalog';
+import { display } from '../../projects/displayLayout';
+import { createFloorPlan } from '../../lobby/floorPlan';
+const plan = createFloorPlan('projects');
+const percent = (value: number) => value * 100 + '%';
+---
+
+<section
+  data-terminal
+  hidden
+  style={{
+    width: percent(display.size / plan.width),
+    height: percent(display.size / plan.depth),
+  }}
+>
+  {catalog.map((item, i) => (
+    <button
+      type="button"
+      data-item={i}
+      style={{
+        top: percent(
+          (display.firstRow + i * display.rowHeight) / display.height,
+        ),
+        height: percent(display.rowHeight / display.height),
+      }}
+    >
+      <span data-en={item.name.en}>{item.name.es}</span>
+    </button>
+  ))}
+  <button
+    type="button"
+    data-back
+    hidden
+    style={{
+      top: percent(display.back / display.height),
+      height: percent(36 / display.height),
+    }}
+  >
+    <span data-en="Back to projects">Volver a proyectos</span>
+  </button>
+  <span class="reader" aria-live="polite"></span>
+</section>
+<section class="fallback">
+  <h2 data-en="Projects">Proyectos</h2>
+  {catalog.map((item) => (
+    <article>
+      <h3 data-en={item.name.en}>{item.name.es}</h3>
+      <p data-en={item.description.en}>{item.description.es}</p>
+      <small>{item.tech}</small>
+    </article>
+  ))}
+</section>
+<style>
+  :global([data-ready]) .fallback {
+    display: none;
+  }
+  .fallback {
+    max-width: 42rem;
+    padding: 1rem 2rem;
+    align-self: start;
+  }
+  [data-terminal] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    cursor: none;
+    touch-action: manipulation;
+  }
+  button {
+    position: absolute;
+    width: 100%;
+    left: 0;
+    cursor: inherit;
+    opacity: 0;
+  }
+  .reader {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+</style>

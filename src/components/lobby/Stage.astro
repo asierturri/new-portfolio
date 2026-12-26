@@ -1,0 +1,131 @@
+---
+import { sceneAspect } from '../../lobby/floorPlan';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionLinks from './SectionLinks.astro';
+import ScreenMap from './ScreenMap.astro';
+import ProjectConsole from './ProjectConsole.astro';
+import '@fontsource/jersey-10/latin-400.css';
+const { projects = false } = Astro.props;
+---
+
+<BaseLayout title={projects ? 'Proyectos | Portfolio' : 'Portfolio'}>
+  <script is:inline>
+    // Consume this one-shot handoff before the HTML fallback can flash.
+    try {
+      const entry = sessionStorage.getItem('lift-entry');
+      sessionStorage.removeItem('lift-entry');
+      if (entry === (location.pathname.replace(/\/$/, '') || '/')) {
+        const html = document.documentElement;
+        html.setAttribute('data-lift-entry', '');
+        setTimeout(() => html.removeAttribute('data-lift-entry'), 4000);
+      }
+    } catch {}
+  </script>
+  <div
+    class="lobby"
+    data-lobby
+    data-projects={projects || undefined}
+    style={{ '--scene-aspect': sceneAspect }}
+  >
+    <canvas aria-hidden="true"></canvas>
+    {projects ? (
+      <h1 data-section-heading data-en="Projects">
+        Proyectos
+      </h1>
+    ) : (
+      <h1 data-en="Asier Turrillo's portfolio">Portfolio de Asier Turrillo</h1>
+    )}
+    <SectionLinks projects={projects} />
+    {projects ? <ProjectConsole /> : <ScreenMap />}
+  </div>
+</BaseLayout>
+
+<script>
+  const lobby = document.querySelector<HTMLElement>('[data-lobby]');
+  const canvas = lobby?.querySelector('canvas');
+  if (
+    lobby &&
+    canvas &&
+    canvas.getContext('webgl2', { alpha: false, antialias: false })
+  ) {
+    import('../../lobby/lobby')
+      .then(({ mountLobby }) => mountLobby(lobby, canvas))
+      .catch((error) =>
+        console.warn('3D lobby unavailable. Using HTML navigation.', error),
+      );
+  }
+</script>
+
+<style>
+  :global(html[data-lift-entry]) .lobby:not([data-ready]) {
+    opacity: 0;
+  }
+
+  :global(main:has([data-lobby])) {
+    display: grid;
+    place-items: center;
+    height: 100vh;
+    height: 100dvh;
+    background: black;
+    max-width: none;
+    padding: 0;
+  }
+
+  .lobby {
+    --inset: 3.4cqw;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #141414;
+    color: white;
+  }
+
+  .lobby[data-ready] {
+    container-type: inline-size;
+    width: min(100%, calc(100dvh * var(--scene-aspect)));
+    height: auto;
+    aspect-ratio: var(--scene-aspect);
+  }
+
+  .lobby[data-projects]:not([data-ready]) {
+    overflow-y: auto;
+    align-content: start;
+    row-gap: 1rem;
+  }
+
+  h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    visibility: hidden;
+    touch-action: manipulation;
+    image-rendering: pixelated;
+  }
+
+  [data-ready] canvas,
+  [data-ready] :global(a),
+  [data-ready] :global([data-language]),
+  [data-ready] :global([data-desk]),
+  [data-ready] :global([data-mute]) {
+    cursor:
+      url('/hand.svg') 11 1,
+      pointer;
+  }
+
+  [data-ready] canvas {
+    visibility: visible;
+  }
+</style>

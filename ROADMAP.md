@@ -1,73 +1,85 @@
-# Roadmap del portfolio
+# Roadmap del portfolio de Asier Turrillo
 
-El visitante aterriza sobre un suelo oscuro con un personaje pequeño y tres trampillas rotuladas **Proyectos**, **Sobre mí** y **Enlaces**. Puede hacer clic o tocar el suelo para caminar libremente. Al elegir una sección, el personaje se acerca a la trampilla, abre la tapa y salta. La sección aparece al final de esa transición. Las fichas tienen URLs propias para compartirlas desde el CV.
+El portfolio tiene dos entradas. Desde el CV se podrá abrir directamente la ficha de un juego o una aplicación. Desde la portada se puede elegir una sección de inmediato o descubrir que el suelo entero es jugable. La exploración y los secretos son opcionales.
 
-## Arquitectura inicial
+**Estado actual.** La base y el vestíbulo de escritorio funcionan. Proyectos tiene una sala jugable y un catálogo de demostración. Faltan el catálogo definitivo, las fichas individuales, la biografía y los enlaces reales. La composición específica de móvil queda aplazada.
 
-Astro sirve la portada y las páginas de contenido. Un módulo de Three.js y TypeScript se carga en la portada. Las secciones usan HTML y CSS, incluso si se presentan como paneles de control. El personaje empieza con geometrías simples y puede pasar a un GLB animado desde Blender cuando el recorrido ya funcione.
+**Siguiente entrega.** Completar el recorrido de un proyecto real desde el listado hasta su ficha y comprobar que la URL funciona al abrirla directamente. Después, ampliar el catálogo con el mismo formato.
 
-La estructura propuesta se amplía al implementar cada fase. Crea un archivo o directorio cuando aparezca la responsabilidad que justifica su existencia.
+## Fase 0. Base del repositorio · completada
 
-| Ubicación | Responsabilidad |
-| --- | --- |
-| `src/pages/` | Portada, rutas de sección y fichas individuales |
-| `src/layouts/` | Estructura HTML compartida de las páginas |
-| `src/components/lobby/` | Montaje del vestíbulo, rótulos y enlaces accesibles |
-| `src/lobby/` | Cámara y renderizado, detección del destino, movimiento del personaje y secuencia de trampillas |
-| `src/content/projects/` | Fichas y metadatos de los proyectos |
-| `public/models/` | Modelos GLB listos para cargar desde la escena |
+- [x] Configurar Astro estático, TypeScript estricto, Prettier, pruebas con Node y archivo de bloqueo de npm.
+- [x] Compartir la estructura de página en `BaseLayout` y `SectionLayout`, con regreso al vestíbulo.
+- [x] Generar `/`, `/proyectos`, `/sobre-mi` y `/enlaces`. Centralizar los títulos y destinos en `src/navigation.ts`.
 
-Rutas de partida: `/`, `/proyectos`, `/proyectos/[slug]`, `/sobre-mi` y `/enlaces`. Elige slugs estables desde que los enlaces se compartan públicamente.
+**Verificación.** Se comprobó la instalación con `npm ci`, la compilación y el acceso directo a las cuatro rutas. El [README](README.md) contiene los comandos de desarrollo.
 
-## Fases
+## Fase 1. Vestíbulo jugable · completada
 
-### 0. Base del repositorio — completada
+- [x] Construir cinco pantallas en cruz. El centro contiene los tres accesos. Las cuatro exteriores están vacías y solo conectan con el centro. El minimapa indica la posición actual.
+- [x] Iluminar la baldosa de destino bajo el cursor. Al pulsar, cuatro flechas curvas convergen sobre su centro y suena una nota suave asociada a sus coordenadas.
+- [x] Mantener Do mayor continuo entre pantallas. Generar el [mapa de notas](docs/mapa-de-notas.md) con `npm run map:notes` para diseñar secretos fuera del sitio público.
+- [x] Caminar en línea recta al centro elegido. Una nueva selección cambia el rumbo desde la posición actual. Cruzar pulsando una baldosa visible de la pantalla contigua. El vacío y las diagonales inaccesibles no responden.
+- [x] Al seleccionar una sección, llegar al centro del ascensor, levitar y descender. Bloquear los nuevos destinos durante el descenso y navegar una sola vez.
+- [x] Conservar los enlaces HTML durante la carga y si falla la escena. Admitir teclado, clic con modificadores y entrada directa con movimiento reducido.
 
-- [x] Inicializar Astro con TypeScript estricto, scripts de desarrollo, comprobación y compilación, y un formateador común. Versionar el archivo de bloqueo de dependencias.
-- [x] Crear los layouts y las rutas de sección con enlaces HTML desde la portada. Documentar en el README cómo instalar, ejecutar y compilar.
+**Criterio cumplido.** Desde la portada se puede llegar a cada sección y volver. También se puede recorrer el mapa sin entrar en ninguna sección.
 
-**Salida.** Desde una instalación limpia se puede arrancar, comprobar tipos y compilar. Las rutas de sección abren directamente y llevan de vuelta a la portada.
+## Fase 2. Contenido y enlaces para el CV · en curso
 
-**Verificación.** Tras `npm ci`, arrancó el servidor de desarrollo y pasaron `npm run check`, `npm run format:check` y `npm run build`. En la vista previa de producción, `/`, `/proyectos`, `/sobre-mi` y `/enlaces` respondieron con HTTP 200. Se comprobaron los enlaces de ida y vuelta de las tres secciones.
+- [x] Conectar los tres ascensores con sus páginas y preparar el espacio para contenido en `SectionLayout`.
+- [x] Cambiar entre español e inglés con la baldosa de dos caras abajo a la derecha. Girar de izquierda a derecha mientras los tres ascensores bajan y suben con tiempos aleatorios escalonados, cambiar los rótulos en el fondo y subir con el personaje si está encima. Comprobar los tres destinos, la recarga y el regreso al vestíbulo en Edge.
+- [x] Compartir la escala de cámara entre salas. Fundir a negro tras salir, revelar la nueva sala y bajar la plataforma junto al personaje. Verificado en Edge en ambos sentidos con baldosas de 96 px de ancho a 1056 × 594.
+- [x] Conectar la llegada E7 de Proyectos, los mandos F7 y el ascensor Menú D7 con regreso a E3 del vestíbulo. El cristal admite cruces con pasos propios y rechaza destinos.
+- [x] Mostrar una lista bilingüe y detalles en la pantalla 3D mientras el personaje está sentado. Compartir las tres entradas provisionales de `src/projects/catalog.ts` con la alternativa HTML.
+- [ ] Reunir datos y recursos reales de un primer proyecto. Definir un identificador estable, título, descripción, aportación personal, tecnologías y enlaces o medios disponibles.
+- [ ] Migrar el catálogo provisional a una fuente común para el listado y las fichas con URL propia. Se propone una colección de Astro en `src/content/projects/` y la ruta `src/pages/proyectos/[slug].astro`. Ninguna de las dos existe todavía.
+- [ ] Mostrar una ficha completa, con título de página propio, enlace compartible y regreso al listado. Verificar acceso desde el CV, recarga y navegación sin JavaScript.
+- [ ] Incorporar el resto de juegos y software, la biografía y los perfiles reales. Documentar cómo añadir un proyecto.
 
-**Relevo.** La fase 1 parte del enlace a Proyectos de `src/pages/index.astro`. Usa su destino de `src/navigation.ts` para la primera trampilla y conserva el enlace como acceso directo. Las secciones tienen título y enlace de regreso. Su contenido se incorpora en la fase 2.
+**Salida.** Cada proyecto publicado tiene una URL estable y suficiente contexto para entender qué hizo Asier. La escena no es un requisito para consultar el contenido. Mantener la lectura en HTML al ampliar la consola de Proyectos.
 
-### 1. Prototipo jugable de extremo a extremo
+## Fase 3. Dirección visual, sonido y movimiento · escritorio implementado
 
-- [ ] Montar una habitación despejada, una cámara ortográfica casi cenital y un personaje de geometrías básicas. Convertir clics y toques en puntos del suelo con raycasting. Girar y caminar hacia el destino dentro de la superficie transitable.
-- [ ] Implementar la trampilla de Proyectos. El personaje se detiene delante de la tapa, gira hacia el tirador, la abre desde el pivote de la bisagra, salta y da paso a `/proyectos`.
-- [ ] Mantener usable el enlace HTML mientras carga la escena y si falla WebGL. Probar qué ocurre al cambiar de destino durante la caminata o pulsar varias veces durante la apertura.
+- [x] Fijar la cámara ortográfica en 16:9. Cada pantalla contiene 9 × 7 baldosas propias y muestra parte de las vecinas disponibles. Conservar el encuadre al cambiar el tamaño de la ventana.
+- [x] Mantener el dithering Bayer de 4 × 4 sobre 528 × 297 píxeles lógicos. El lienzo de 1056 × 594 permite mayor definición en los rótulos. CSS escala el conjunto y centra los márgenes negros.
+- [x] Tallar letras de trazo vectorial grueso en los tres ascensores de piedra gris. Comprobar la legibilidad en reposo y al seleccionar el ascensor.
+- [x] Grabar PORTFOLIO, ASIER y TURRILLO en pixel art de 5 × 7 a razón de una letra por baldosa. Situar Sobre mí, Proyectos y Enlaces en la misma fila entre el título y el nombre. Mantener el encabezado para lectores de pantalla.
+- [x] Unificar el grosor de las baldosas, incluidos los cantos visibles al bajar los ascensores. Oscurecer los laterales hacia el vacío y atenuar gradualmente las pantallas laterales durante los cruces.
+- [x] Mostrar el grosor solo hacia abajo. Distribuir cinco grabados geométricos simétricos de bajo contraste entre las baldosas lisas con posiciones estables en las cinco pantallas.
+- [x] Usar una mano pixelada como cursor.
+- [x] Mantener el humanoide sin rostro apenas visible en la esquina inferior izquierda. La sombra pertenece al lugar y vuelve a afectarle al regresar. Animar respiración, balanceo, articulaciones y apoyo de los pies.
+- [x] Grabar texto e iconos en los accesos con surcos más profundos sobre piedra clara, sin emisión de luz. La plataforma levita sin cables y baja con el personaje.
+- [x] Activar un ambiente grave y tenue tras la primera pulsación válida. Sincronizar los pasos con los apoyos, el roce de piedra con la subida y bajada, los giros y los golpes de encaje con cada llegada. Pausar el audio al ocultar la pestaña.
+- [x] Silenciar todo el audio con la baldosa de altavoz H7, junto a la bandera I7. Compartir el giro sin mover los ascensores y recordar la preferencia en el navegador.
+- [x] Apagar el roce de piedra y el giro al terminar la animación. En Edge, al cambiar de español a inglés y volver, solo el canal ambiental conservó volumen tras 800 ms de reposo.
+- [ ] Opcional. Probar un secreto en una pantalla exterior, como una baldosa que revele la historia de un prototipo descartado. Mantener el acceso principal independiente de este descubrimiento.
 
-**Salida.** Se puede explorar el suelo y hacer el recorrido entero hasta Proyectos. Una nueva selección durante la marcha cambia el destino. Cada salto produce una sola navegación. Conviene observar si alguien encuentra Proyectos en su primera visita sin instrucciones.
+**Salida.** El aspecto y las interacciones se mantienen entre ventanas de escritorio. El secreto es una posibilidad futura y no bloquea la publicación.
 
-### 2. Secciones y contenido del CV
+## Fase 4. Accesibilidad, rendimiento y regresiones · en curso
 
-- [ ] Reutilizar la interacción de Proyectos para Sobre mí y Enlaces. Definir desde los mismos datos el rótulo, la URL y la posición de cada trampilla.
-- [ ] Construir el listado y las fichas a partir de una fuente de contenido común. Cada ficha incluye título, descripción, aportación personal, tecnologías y enlaces o medios si están disponibles.
-- [ ] Incorporar biografía y enlaces reales, un regreso visible al vestíbulo y títulos de página para compartir enlaces individuales.
+- [x] Probar en Edge los accesos con ratón, teclado y tacto simulado, la preferencia de movimiento reducido, el regreso y la navegación HTML sin JavaScript o tras perder el contexto WebGL.
+- [x] Verificar la resolución fija en ocho tamaños de ventana, incluidos 800 × 600, 1920 × 1080 y 2560 × 1080. Comprobar alineación de los tres enlaces y comparar capturas con la misma superficie visible y márgenes distintos.
+- [x] Probar un cambio de tamaño durante la marcha, el cruce y el descenso, incluido un recorrido con densidad de pantalla doble. Comprobar que los márgenes no activan destinos.
+- [ ] Observar una primera visita sin instrucciones. Comprobar si se reconocen los tres accesos y si se descubre la exploración libre.
+- [ ] Medir carga, fluidez, coste en reposo y consumo de recursos tras varias visitas. Verificar foco, contraste y navegación de las futuras fichas.
+- [ ] **Móvil, aplazado.** Diseñar la disposición específica de pantalla estrecha, revisar los tamaños táctiles y medir en un dispositivo real. Hoy se escala la misma composición de escritorio incluso en vertical.
 
-**Salida.** Las tres trampillas llevan a sus secciones. Una ficha abre desde su URL, incluso al recargar, y muestra contenido real sin depender del vestíbulo.
+**Salida.** Documentar las mediciones y los recorridos verificados en los dispositivos admitidos. El tacto simulado solo acredita la interacción probada.
 
-### 3. Dirección visual y animación
+## Fase 5. Publicación y relevo · pendiente
 
-- [ ] Ajustar la composición del suelo y la iluminación que sale de cada abertura. Alinear los rótulos HTML con sus baldosas a distintos tamaños.
-- [ ] Incorporar el personaje definitivo y sincronizar las animaciones de caminar, agacharse y saltar con la tapa y la cámara. Probar resolución interna baja y dithering en la escena.
-- [ ] Añadir, si encaja, un secreto que recompense explorar el suelo. Por ejemplo, una baldosa suelta que revele un prototipo descartado y su historia. Esta tarea es opcional.
+- [ ] Revisar contenido definitivo, permisos de los recursos, metadatos y enlaces. Elegir alojamiento y documentar el proceso de publicación.
+- [ ] Publicar cuando esté autorizado. Desde la URL pública comprobar las cuatro rutas actuales y una ficha enlazada desde el CV.
+- [ ] Actualizar el README con el flujo de mantenimiento y registrar aquí las tareas abiertas.
 
-**Salida.** La apertura se entiende a primera vista, los rótulos siguen legibles y se reconoce la misma interacción en las tres trampillas.
+**Salida.** El portfolio está publicado y las URLs del CV abren las fichas correctas.
 
-### 4. Accesibilidad, rendimiento y regresiones
+## Última verificación local
 
-- [ ] Probar ratón, tacto y teclado, con foco visible y movimiento reducido. Revisar la composición en pantallas estrechas y comprobar la navegación con WebGL desactivado.
-- [ ] Medir la primera carga y la fluidez en un móvil representativo. Revisar el tamaño de modelos y texturas y ajustar la resolución de renderizado según las mediciones.
-- [ ] Comprobar visitas repetidas al vestíbulo, clics rápidos, cambio de tamaño en movimiento, botón Atrás y recarga de las fichas. Confirmar que al salir se detiene la animación y se liberan los recursos del vestíbulo.
+El ascensor entra desde fuera del encuadre tras el fundido y baja en 1,55 s. En Edge se verificó en ambos sentidos la activación del roce durante el descenso y un único impacto con resonancia grave de 240 ms al encajar.
 
-**Salida.** Los recorridos principales pasan en escritorio y móvil. Las páginas de contenido funcionan como destino independiente y el vestíbulo se puede volver a abrir sin duplicar la escena ni sus eventos.
+Pasaron `npm test` (27 pruebas), `npm run format:check` y `npm run build` con las cuatro páginas estáticas. Las comprobaciones de ventana y navegación se ejecutaron en Edge sobre una vista previa de producción. Las pruebas de Node cubren las reglas del plano, el movimiento, los ascensores, las conexiones, los pasos y las notas. En Edge se verificaron Do4 con ratón, La4 con tacto simulado y Mi5 al cruzar al este. También se comprobó el silencio con ratón, teclado y tacto simulado, incluida la persistencia tras recargar y volver de Proyectos. Los pasos de navegador se describen en [AGENTS.md](AGENTS.md).
 
-### 5. Publicación y relevo
-
-- [ ] Revisar el contenido definitivo, los destinos de los enlaces y los metadatos de las fichas. Elegir alojamiento y documentar el proceso de publicación.
-- [ ] Publicar cuando esté autorizado y verificar desde la URL pública la portada, las tres trampillas y un enlace directo de proyecto.
-- [ ] Completar en el README cómo añadir un proyecto y probar el sitio. Registrar en el roadmap cualquier tarea opcional que quede abierta.
-
-**Salida.** El portfolio está publicado, sus URLs se pueden usar en el CV y otra persona puede mantener el contenido y reproducir la compilación siguiendo el README.
+En Proyectos se comprobó el recorrido desde la portada hasta el ascensor de vuelta, la lista y sus detalles, la navegación con teclado, el tacto simulado, el movimiento reducido y el acceso sin JavaScript. Al cruzar las cinco filas de cristal se detectaron diez pasos de vidrio. Pulsar la pantalla apagada no activó ninguna nota.
