@@ -1,6 +1,8 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
+  site: 'https://asierturri.github.io',
+  base: process.env.PAGES_BASE_PATH || '/',
   output: 'static',
   vite: {
     build: {

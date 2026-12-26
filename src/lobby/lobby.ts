@@ -121,7 +121,10 @@ function startLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
         try {
           sessionStorage.setItem(
             'lift-entry',
-            section === 'projects' ? '/proyectos' : '/',
+            new URL(
+              destinations[section].href,
+              location.origin,
+            ).pathname.replace(/\/$/, '') || '/',
           );
         } catch {
           // A blocked storage API must not prevent navigation.

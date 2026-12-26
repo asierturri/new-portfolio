@@ -1,5 +1,6 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import { sitePath } from '../paths';
 
 interface Props {
   title: string;
@@ -10,7 +11,7 @@ const { title, en } = Astro.props;
 ---
 
 <BaseLayout title={`${title} | Portfolio`}>
-  <a class="back-link" data-en="Back to lobby" href="/">
+  <a class="back-link" data-en="Back to lobby" href={sitePath('/')}>
     Volver al vestíbulo
   </a>
   <h1 data-section-heading data-en={en}>

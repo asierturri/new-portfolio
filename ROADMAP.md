@@ -70,6 +70,8 @@ El portfolio tiene dos entradas. Desde el CV se podrá abrir directamente la fic
 
 ## Fase 5. Publicación y relevo · pendiente
 
+**Preparación de GitHub Pages.** Se añadió el flujo de despliegue desde `main`, el prefijo de rutas y la verificación de referencias de las cuatro páginas generadas. Las compilaciones locales con y sin prefijo y las pruebas de Node pasan. Quedan pendientes la activación de Pages, el primer despliegue y la comprobación de la URL pública. El procedimiento está en el [README](README.md).
+
 - [ ] Revisar contenido definitivo, permisos de los recursos, metadatos y enlaces. Elegir alojamiento y documentar el proceso de publicación.
 - [ ] Publicar cuando esté autorizado. Desde la URL pública comprobar las cuatro rutas actuales y una ficha enlazada desde el CV.
 - [ ] Actualizar el README con el flujo de mantenimiento y registrar aquí las tareas abiertas.

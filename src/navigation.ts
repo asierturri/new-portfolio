@@ -1,3 +1,5 @@
+import { sitePath } from './paths.ts';
+
 interface Section {
   title: string;
   en: string;
@@ -5,12 +7,16 @@ interface Section {
 }
 
 export const sections = {
-  projects: { title: 'Proyectos', en: 'Projects', href: '/proyectos' },
-  about: { title: 'Sobre mí', en: 'About me', href: '/sobre-mi' },
-  links: { title: 'Enlaces', en: 'Links', href: '/enlaces' },
+  projects: {
+    title: 'Proyectos',
+    en: 'Projects',
+    href: sitePath('/proyectos'),
+  },
+  about: { title: 'Sobre mí', en: 'About me', href: sitePath('/sobre-mi') },
+  links: { title: 'Enlaces', en: 'Links', href: sitePath('/enlaces') },
 } as const satisfies Record<string, Section>;
 
 export const destinations = {
   ...sections,
-  menu: { title: 'Menú', en: 'Menu', href: '/#projects' },
+  menu: { title: 'Menú', en: 'Menu', href: sitePath('/#projects') },
 };

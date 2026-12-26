@@ -65,3 +65,15 @@ Pulsa una baldosa de la pantalla vecina visible en el borde para cruzar. Con el 
 Los `overrides` de `package.json` se aplican solo a SVGO 4.1.0 para corregir los avisos de `css-what` y `domutils`. Al actualizar SVGO, revisa si se pueden retirar y comprueba la optimización de SVG con estilos y el resultado de `npm audit`.
 
 Consulta el [roadmap](ROADMAP.md) y las [convenciones de trabajo](AGENTS.md).
+
+## Publicación en GitHub Pages
+
+El flujo `.github/workflows/deploy.yml` compila y publica el sitio al subir cambios a `main`. También se puede ejecutar desde **Actions → Deploy to GitHub Pages → Run workflow**.
+
+Para habilitarlo en [el repositorio](https://github.com/asierturri/new-portfolio), abre **Settings → Pages → Build and deployment** y selecciona **GitHub Actions** como origen. Tras un despliegue correcto, el sitio estará en [https://asierturri.github.io/new-portfolio/](https://asierturri.github.io/new-portfolio/). La pestaña **Actions** muestra el resultado de cada ejecución.
+
+El flujo establece `PAGES_BASE_PATH=/new-portfolio` para que las rutas y los recursos funcionen bajo el nombre del repositorio. El desarrollo local usa `/` por defecto. Para comprobar una compilación con ese prefijo desde PowerShell, ejecuta `$env:PAGES_BASE_PATH = '/new-portfolio'`, después `npm.cmd run build` y `npm.cmd run preview`. Abre la dirección con `/new-portfolio/` que indique la vista previa. Al terminar, elimina la variable con `Remove-Item Env:PAGES_BASE_PATH`.
+
+Las rutas internas pasan por `sitePath` en `src/paths.ts`. Úsalo también para nuevos enlaces internos y archivos de `public/`. Si cambia el nombre del repositorio, actualiza el prefijo del flujo y las direcciones de publicación.
+
+Después de compilar con el prefijo, ejecuta `node scripts/check-pages.mjs /new-portfolio` para verificar las referencias de las páginas generadas. El flujo ejecuta esta comprobación antes de publicar.
