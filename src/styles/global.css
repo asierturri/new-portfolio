@@ -1,0 +1,51 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  background: #101216;
+  color: #f1f3f5;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 4rem);
+}
+
+h1 {
+  line-height: 1.15;
+}
+
+a {
+  color: #bee8ff;
+}
+
+a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.section-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.section-links a {
+  display: flex;
+  align-items: end;
+  min-height: 5rem;
+  padding: 1rem;
+  border: 1px solid #49515d;
+  background: #1d222b;
+}
+
+.section-links a:hover {
+  background: #293343;
+}
