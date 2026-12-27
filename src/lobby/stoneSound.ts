@@ -1,3 +1,4 @@
+import { turnProgress } from './tileMotion.ts';
 import { settleSeconds, type Motion } from './motion.ts';
 
 // Each foot touches down at the peak of its forward swing.
@@ -50,40 +51,103 @@ export function createStoneSound(context: AudioContext) {
   breeze.start();
 
   const stone = band(145, 1.1);
-  const turn = band(760, 0.85);
+  const turn = band(290, 0.7);
+  turn.filter.type = 'lowpass';
   const thump = band(175, 2.8);
   const grit = band(1350, 0.9);
 
-  function impact(heavy: boolean) {
+  // A low breath of air and a soft hum follow both halves of the journey.
+  const air = band(320, 0.65);
+  air.filter.type = 'lowpass';
+  const hum = context.createOscillator();
+  const level = context.createGain();
+  level.gain.value = 0;
+  hum.connect(level).connect(room);
+  hum.start();
+
+  function glide(progress: number) {
+    const now = context.currentTime;
+    const speed = 4 * progress * (1 - progress);
+    air.filter.frequency.setTargetAtTime(380 - 180 * progress, now, 0.08);
+    air.gain.setTargetAtTime(0.085 * speed, now, 0.07);
+    hum.frequency.setTargetAtTime(168 - 64 * progress, now, 0.055);
+    level.gain.setTargetAtTime(0.014 * speed, now, 0.07);
+  }
+
+  const heel = band(155, 1.15);
+  const sole = band(540, 0.85);
+  const brush = band(1050, 1.4);
+
+  function stoneStep(step: number) {
+    const now = context.currentTime;
+    const weight = (step % 2 ? 0.9 : 1) * (0.9 + Math.random() * 0.2);
+    const roll = 0.022 + Math.random() * 0.012;
+    heel.filter.frequency.value = 140 + Math.random() * 26;
+    sole.filter.frequency.value = 430 + Math.random() * 130;
+
+    // Roll from heel to sole within one stride, leaving a gap before the next foot.
+    function contact(
+      gain: AudioParam,
+      delay: number,
+      attack: number,
+      peak: number,
+      length: number,
+    ) {
+      const start = now + delay;
+      gain.setValueAtTime(0, start);
+      gain.linearRampToValueAtTime(peak * weight, start + attack);
+      gain.exponentialRampToValueAtTime(0.0001, start + length);
+      gain.setValueAtTime(0, start + length + 0.001);
+    }
+    contact(heel.gain, 0, 0.007, 0.15, 0.105);
+    contact(sole.gain, roll, 0.005, 0.045, 0.068);
+    contact(brush.gain, roll, 0.018, 0.012, 0.078);
+  }
+
+  function impact(strength = 1) {
     const now = context.currentTime;
     const variation = 0.9 + Math.random() * 0.2;
-    thump.filter.frequency.value = (heavy ? 105 : 205) * variation;
-    grit.filter.frequency.value = (heavy ? 780 : 1450) * variation;
+    thump.filter.frequency.value = 105 * variation;
+    grit.filter.frequency.value = 780 * variation;
     function strike(gain: AudioParam, volume: number, duration: number) {
       gain.cancelScheduledValues(now);
       gain.setValueAtTime(0, now);
-      gain.linearRampToValueAtTime(volume * variation, now + 0.004);
+      gain.linearRampToValueAtTime(volume * variation * strength, now + 0.004);
       gain.exponentialRampToValueAtTime(0.0001, now + duration);
       gain.setValueAtTime(0, now + duration + 0.001);
     }
-    strike(thump.gain, heavy ? 0.95 : 0.54, heavy ? 0.25 : 0.13);
-    strike(grit.gain, heavy ? 0.13 : 0.08, 0.075);
+    strike(thump.gain, 0.95, 0.25);
+    strike(grit.gain, 0.13, 0.075);
   }
 
   function landingImpact() {
-    impact(true);
+    impact();
     const now = context.currentTime;
     const end = now + settleSeconds;
     const rumble = context.createOscillator();
     const gain = context.createGain();
-    rumble.frequency.setValueAtTime(115, now);
+    rumble.frequency.setValueAtTime(155, now);
     rumble.frequency.exponentialRampToValueAtTime(48, end);
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.105, now + 0.008);
+    gain.gain.linearRampToValueAtTime(0.145, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, end);
     rumble.connect(gain).connect(room);
     rumble.start(now);
     rumble.stop(end);
+
+    // A short, brighter stone knock survives speakers that roll off bass.
+    const knock = context.createOscillator();
+    const body = context.createGain();
+    knock.type = 'triangle';
+    knock.frequency.setValueAtTime(640, now);
+    knock.frequency.exponentialRampToValueAtTime(185, now + 0.11);
+    body.gain.setValueAtTime(0, now);
+    body.gain.linearRampToValueAtTime(0.16, now + 0.004);
+    body.gain.exponentialRampToValueAtTime(0.035, now + 0.075);
+    body.gain.exponentialRampToValueAtTime(0.0001, end);
+    knock.connect(body).connect(room);
+    knock.start(now);
+    knock.stop(end);
   }
 
   function glassStep() {
@@ -105,53 +169,49 @@ export function createStoneSound(context: AudioContext) {
 
   let steps: number | undefined;
   const heights = { about: 0, projects: 0, links: 0, menu: 0 };
-  let wasMoving = false;
+  let riding = false;
+  let turning = false;
   let settling = false;
 
   return function update(motion: Motion) {
     const count = footfalls(motion.stride);
     if (steps !== undefined && count > steps) {
       if (motion.onGlass) glassStep();
-      else impact(false);
+      else stoneStep(count);
     }
     steps = count;
 
     // Sample the actual lifts so random arrival times and pauses stay in sync.
     const { action } = motion;
+    const now = context.currentTime;
     const landed = action.kind === 'settling';
     if (landed && !settling) landingImpact();
     settling = landed;
-    if (action.kind === 'arriving') {
-      // Follow the derivative of smoothstep so the sound tracks the slab's speed.
-      const t = motion.landingProgress;
-      const speed = 4 * t * (1 - t);
-      const now = context.currentTime;
-      stone.filter.frequency.setTargetAtTime(330 - 220 * t, now, 0.06);
-      stone.gain.setTargetAtTime(0.28 * speed, now, 0.04);
-      wasMoving = true;
+    if (action.kind === 'arriving' || action.kind === 'descending') {
+      glide(motion.liftProgress);
+      riding = true;
       return;
     }
-    const moving = action.kind === 'switching' || action.kind === 'descending';
-    if (!wasMoving && !moving) return;
-    wasMoving = moving;
+    if (riding) glide(1);
+    riding = false;
+    const moving = action.kind === 'switching';
+    if (!turning && !moving) return;
+    if (!turning) impact(0.12);
+    turning = moving;
     let movement = 0;
-    const riding = action.kind === 'descending' || action.kind === 'finished';
     for (const id of ['about', 'projects', 'links', 'menu'] as const) {
-      const height =
-        riding && action.section === id
-          ? motion.height
-          : motion.platformHeight(id);
+      const height = motion.platformHeight(id);
       const previous = heights[id];
       heights[id] = height;
-      if (previous < 0 && height === 0) impact(true);
+      if (previous < 0 && height === 0 && moving) impact(0.16);
       if (Math.abs(height - previous) > Math.abs(movement))
         movement = height - previous;
     }
 
-    const now = context.currentTime;
     // The last lift still changes height on the final frame. Release both
     // loops here because the animation may stop before another update.
     if (!moving) {
+      impact(0.28);
       stone.gain.setTargetAtTime(0, now, 0.04);
       turn.gain.setTargetAtTime(0, now, 0.035);
       return;
@@ -159,14 +219,16 @@ export function createStoneSound(context: AudioContext) {
 
     if (movement !== 0) {
       stone.filter.frequency.setTargetAtTime(
-        movement > 0 ? 260 : 115,
+        movement > 0 ? 175 : 115,
         now,
         0.06,
       );
     }
-    stone.gain.setTargetAtTime(movement === 0 ? 0 : 0.21, now, 0.04);
-    const progress = motion.switchProgress;
-    turn.filter.frequency.setTargetAtTime(420 + progress * 850, now, 0.05);
-    turn.gain.setTargetAtTime(0.09 * Math.sin(Math.PI * progress), now, 0.035);
+    stone.gain.setTargetAtTime(movement === 0 ? 0 : 0.075, now, 0.04);
+    const progress = turnProgress(motion.switchProgress);
+    // Match the tile's smoothstep velocity, with a little friction at each rim.
+    const speed = 4 * progress * (1 - progress);
+    const friction = speed * (1 - speed);
+    turn.gain.setTargetAtTime(0.034 * speed + 0.15 * friction, now, 0.035);
   };
 }

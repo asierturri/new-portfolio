@@ -1,9 +1,16 @@
 ---
-import { sections, destinations } from '../../navigation';
+import { sections, destinations, menuHref } from '../../navigation';
 
 import { icons } from '../../lobby/icons';
-const { projects = false } = Astro.props;
-const entries = projects ? { menu: destinations.menu } : sections;
+import type { RoomId } from '../../lobby/floorPlan';
+interface Props {
+  room: RoomId;
+}
+const { room } = Astro.props;
+const entries =
+  room === 'lobby'
+    ? sections
+    : { menu: { ...destinations.menu, href: menuHref(room) } };
 ---
 
 <nav aria-label="Secciones del portfolio">
@@ -15,17 +22,21 @@ const entries = projects ? { menu: destinations.menu } : sections;
       <span data-en={section.en}>{section.title}</span>
     </a>
   ))}
-  {projects && (
+  {room === 'projects' && (
     <button type="button" data-desk hidden>
       <span data-en="Sit at the console">Sentarse a los mandos</span>
     </button>
   )}
-  <button hidden type="button" data-mute aria-pressed="false">
-    <span data-en="Mute sound">Silenciar sonido</span>
-  </button>
-  <button hidden type="button" data-language>
-    <span data-en="Español">English</span>
-  </button>
+  {(room === 'lobby' || room === 'projects') && (
+    <>
+      <button hidden type="button" data-mute aria-pressed="false">
+        <span data-en="Mute sound">Silenciar sonido</span>
+      </button>
+      <button hidden type="button" data-language>
+        <span data-en="Español">English</span>
+      </button>
+    </>
+  )}
 </nav>
 
 <style>

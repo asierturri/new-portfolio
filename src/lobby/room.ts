@@ -1,5 +1,11 @@
+import { createTilePresses } from './tileMotion';
+import { createSign } from './sign';
 import { createFlipTile } from './flags';
-import { createTileGeometry, createTileRim } from './engraving';
+import {
+  createTileGeometry,
+  createTileRim,
+  stoneEdgeBrightness,
+} from './engraving';
 import { createInscription } from './inscription';
 import type { Surface } from './lighting';
 import {
@@ -42,7 +48,7 @@ function createTileBase() {
   const colors = [];
   for (let i = 0; i < position.count; i++) {
     const height = position.getY(i) / baseDepth + 0.5;
-    const value = 0.072 * height ** 2;
+    const value = stoneEdgeBrightness * height ** 2;
     colors.push(value, value, value);
   }
   block.setAttribute('color', new Float32BufferAttribute(colors, 3));
@@ -52,6 +58,7 @@ function createTileBase() {
 
 export function createRoom(plan: FloorPlan, surface: Surface) {
   const root = new Group();
+  const presses = createTilePresses();
   const base = createTileBase();
   const baseMaterial = new MeshBasicMaterial({ vertexColors: true });
   const geometry = createTileGeometry();
@@ -59,15 +66,10 @@ export function createRoom(plan: FloorPlan, surface: Surface) {
   const designs = [geometry, ...createTilePatterns(rim)];
   const inscribedTile = createInscription(rim, surface);
   function createControl(id: 'language' | 'mute', point: Point) {
-    const tile = createFlipTile(id, point, rim, surface);
-    const backing = new Mesh(base, baseMaterial);
-    backing.position.set(point.x, 0, point.z);
-    root.add(tile, backing);
-    return (back: boolean, progress: number) => {
-      const turn = MathUtils.smoothstep(progress, 0, 1);
-      tile.rotation.z = -Math.PI * (turn + (back ? 1 : 0));
-      backing.visible = progress === 0;
-    };
+    if (plan.hasSign) return () => {};
+    const tile = createFlipTile(id, point, rim, surface, baseDepth + baseInset);
+    root.add(tile.root);
+    return tile.rotate;
   }
   const rotateFlag = createControl('language', plan.flag);
   const rotateMute = createControl('mute', plan.mute);
@@ -75,6 +77,11 @@ export function createRoom(plan: FloorPlan, surface: Surface) {
   const installation = projects ? createInstallation(plan) : undefined;
   if (installation) {
     root.add(installation.root);
+    presses.register(plan.desk, installation.setDeskHeight);
+  }
+  if (plan.hasSign) root.add(createSign());
+  const isolated = plan.room !== 'lobby';
+  if (isolated) {
     // At the open south edge there is no next row to occlude the shaft.
     // Keep the full thickness of the stone visible above the black cutoff.
     const cutoff = new Mesh(
@@ -89,18 +96,23 @@ export function createRoom(plan: FloorPlan, surface: Surface) {
     root.add(cutoff);
   }
   const platforms = [...plan.activeLifts];
-  if (projects)
-    platforms.push({ ...plan.lifts.projects, center: plan.arrival });
+  if (plan.room !== 'lobby')
+    platforms.push({ ...plan.lifts[plan.room], center: plan.arrival });
   const lifts = platforms.map((lift) =>
     createLift(
       lift,
       rim,
       surface,
       new Mesh(base, baseMaterial),
-      projects && lift.id === 'projects',
+      isolated && lift.id === plan.room,
     ),
   );
-  for (const lift of lifts) root.add(lift.root);
+  for (const lift of lifts) {
+    root.add(lift.root);
+    presses.register(lift.root.position, (height) => {
+      lift.root.position.y = height;
+    });
+  }
 
   // Missing neighbors and the inset display have no floor tiles.
   const columns = (2 * plan.maxX) / tileSize + 1;
@@ -108,7 +120,7 @@ export function createRoom(plan: FloorPlan, surface: Surface) {
   const matrix = new Matrix4();
   const color = new Color();
   const floors = screenIds
-    .filter((id) => !projects || id === 'center')
+    .filter((id) => !isolated || id === 'center')
     .map((screen) => {
       const tiles = designs.map((design) => {
         const material = surface();
@@ -131,23 +143,28 @@ export function createRoom(plan: FloorPlan, surface: Surface) {
           const z = center.z + dz;
           if (tileAt({ x, z }, plan)) continue;
           if (
-            projects &&
-            (onGlass({ x, z }) ||
+            isolated &&
+            ((projects && onGlass({ x, z })) ||
               (x === plan.arrival.x && z === plan.arrival.z))
           )
             continue;
           if (
+            !plan.hasSign &&
             [plan.flag, plan.mute].some(
               (point) => point.x === x && point.z === z,
             )
           )
             continue;
+          presses.registerInstance({ x, z }, edges, edges.count, 0);
           edges.setMatrixAt(edges.count++, matrix.makeTranslation(x, 0, z));
           const variation = Math.sin((x * 23.7 + z * 32.6) / tileSize) * 0.012;
           const value = 0.078 + variation;
           const engraved =
-            !projects && screen === 'center' && inscribedTile({ x, z }, value);
+            !isolated && screen === 'center' && inscribedTile({ x, z }, value);
           if (engraved) {
+            presses.register({ x, z }, (height) => {
+              engraved.position.y = height - 0.09;
+            });
             root.add(engraved);
             continue;
           }
@@ -155,27 +172,32 @@ export function createRoom(plan: FloorPlan, surface: Surface) {
           const batch =
             tiles[desk ? 0 : patternIndex(x / tileSize, z / tileSize)];
           batch.setColorAt(batch.count, color.setScalar(desk ? 0.32 : value));
+          presses.registerInstance({ x, z }, batch, batch.count, -0.09);
           batch.setMatrixAt(batch.count++, matrix.makeTranslation(x, -0.09, z));
         }
       }
-      root.add(...tiles, edges);
-      return { center, tiles, edges };
+      const floor = new Group();
+      floor.add(...tiles, edges);
+      root.add(floor);
+      return { center, tiles, edges, floor };
     });
 
   rim.dispose();
 
   function update(camera: Point) {
-    // Keep every tile in place. Dim perpendicular branches continuously so
-    // their corners meet the void smoothly in both directions of travel.
-    for (const { center, tiles, edges } of floors) {
+    for (const { center, tiles, edges, floor } of floors) {
       if (!center.x && !center.z) continue;
       const offset = center.x ? Math.abs(camera.z) : Math.abs(camera.x);
       const span = 2 * (center.x ? plan.maxZ : plan.maxX) + tileSize;
-      const light = (1 - MathUtils.smoothstep(offset / span, 0, 1)) ** 2;
+      const fade = MathUtils.smoothstep(offset / span, 0, 1);
+      const light = (1 - fade) ** 2;
+      // Even at zero brightness the south floor occludes the central edge.
+      // Lower it as it fades to reveal the stone throughout lateral crossings.
+      if (center.z > 0) floor.position.y = -(baseInset + baseDepth) * fade;
       for (const batch of tiles) batch.material.color.setScalar(light);
       edges.material.color.setScalar(light);
     }
   }
 
-  return { root, installation, lifts, update, rotateFlag, rotateMute };
+  return { root, presses, installation, lifts, update, rotateFlag, rotateMute };
 }

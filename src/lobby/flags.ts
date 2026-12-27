@@ -1,7 +1,14 @@
-import { Group, Mesh, type BufferGeometry } from 'three';
-import { createMask, engrave } from './engraving';
+import {
+  BoxGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  type BufferGeometry,
+} from 'three';
+import { flipPose } from './tileMotion';
+import { createMask, engrave, stoneEdgeBrightness } from './engraving';
 import { type Language } from '../language';
-import type { Point } from './floorPlan';
+import { tileSize, type Point } from './floorPlan';
 import type { Surface } from './lighting';
 
 function drawFlag(language: Language) {
@@ -65,13 +72,42 @@ export function createFlipTile(
   center: Point,
   rim: BufferGeometry,
   surface: Surface,
+  thickness: number,
 ) {
+  const root = new Group();
+  root.position.set(center.x, -thickness / 2, center.z);
   const tile = new Group();
-  tile.position.set(center.x, -0.09, center.z);
+  root.add(tile);
   const material = surface(0x696969);
   material.vertexColors = true;
 
-  // Two half-thickness slabs share a pivot through the middle of the tile.
+  // Keep the falloff vertical and relative to the moving slab.
+  const lift = { value: 0 };
+  const core = new MeshBasicMaterial();
+  core.color.setScalar(stoneEdgeBrightness);
+  for (const stone of [material, core]) {
+    const lightSurface = stone.onBeforeCompile;
+    stone.onBeforeCompile = (shader, renderer) => {
+      lightSurface.call(stone, shader, renderer);
+      shader.uniforms.liftHeight = lift;
+      shader.vertexShader =
+        'uniform float liftHeight;\nvarying float stoneHeight;\n' +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\n stoneHeight = (modelMatrix * vec4(transformed, 1.0)).y - liftHeight;',
+        );
+      shader.fragmentShader =
+        'varying float stoneHeight;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `outgoingLight *= pow(clamp(1.0 + stoneHeight / ${thickness}, 0.0, 1.0), 2.0);
+         #include <opaque_fragment>`,
+        );
+    };
+  }
+  const width = tileSize - 0.06;
+  tile.add(new Mesh(new BoxGeometry(width, thickness - 0.14, width), core));
+
   for (const back of [false, true]) {
     const mask =
       control === 'language' ? drawFlag(back ? 'en' : 'es') : drawSpeaker(back);
@@ -79,9 +115,16 @@ export function createFlipTile(
     face.receiveShadow = true;
     face.scale.y = 0.5;
     face.rotation.z = back ? Math.PI : 0;
-    face.position.y = back ? -0.045 : 0.045;
+    face.position.y = (back ? -1 : 1) * (thickness / 2 - 0.045);
     tile.add(face);
   }
 
-  return tile;
+  function rotate(back: boolean, progress: number) {
+    const { height, turn } = flipPose(progress, thickness);
+    lift.value = height;
+    root.position.y = height - thickness / 2;
+    tile.rotation.z = -Math.PI * (turn + Number(back));
+  }
+
+  return { root, rotate };
 }

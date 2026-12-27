@@ -8,6 +8,7 @@ import {
   type FloorPlan,
   type Point,
   type SectionId,
+  type SectionRoom,
 } from './floorPlan.ts';
 import {
   containsTile,
@@ -37,7 +38,7 @@ type Action =
       timings?: ReturnType<typeof createLiftTimings>;
     }
   | { kind: 'settling'; elapsed: number }
-  | { kind: 'arriving'; section: 'projects'; elapsed: number }
+  | { kind: 'arriving'; section: SectionRoom; elapsed: number }
   | {
       kind: 'crossing';
       next: Screen;
@@ -51,13 +52,14 @@ type Action =
       elapsed: number;
     };
 
-const walkingSpeed = tileSize / 0.25;
+const walkingSpeed = tileSize / 0.3;
 const flipSeconds = 1;
+const levitationSeconds = 0.144;
 const descentSeconds = 0.84;
 const fadeSeconds = 0.38;
 const landingSeconds = 1.55;
 export const settleSeconds = 0.24;
-const crossingSeconds = 0.45;
+const crossingSeconds = 0.54;
 
 function interpolate(start: Point, end: Point, t: number): Point {
   return {
@@ -80,13 +82,17 @@ export class Motion {
     this.position = { ...plan.start };
   }
 
-  startArrival() {
+  startArrival(
+    section: SectionRoom = this.plan.room === 'lobby'
+      ? 'projects'
+      : this.plan.room,
+  ) {
     this.position =
-      this.plan.room === 'projects'
-        ? this.plan.arrival
-        : this.plan.lifts.projects.center;
+      this.plan.room === 'lobby'
+        ? this.plan.lifts[section].center
+        : this.plan.arrival;
     this.height = this.entryHeight;
-    this.action = { kind: 'arriving', section: 'projects', elapsed: 0 };
+    this.action = { kind: 'arriving', section, elapsed: 0 };
   }
 
   private get entryHeight() {
@@ -94,6 +100,16 @@ export class Motion {
     // leaving a full tile of clearance for the underside of the slab.
     const distance = this.plan.depth / 2 + this.position.z + tileSize / 2;
     return distance * Math.tan(elevation) + tileSize;
+  }
+
+  get liftProgress() {
+    if (this.action.kind !== 'descending') return this.landingProgress;
+    return MathUtils.clamp(
+      (this.action.elapsed - levitationSeconds) /
+        (descentSeconds - levitationSeconds),
+      0,
+      1,
+    );
   }
 
   get landingProgress() {
@@ -115,10 +131,7 @@ export class Motion {
     const action = this.action;
     if (action.kind === 'arriving')
       return MathUtils.smoothstep(action.elapsed, 0, fadeSeconds);
-    if (
-      (action.kind === 'descending' || action.kind === 'finished') &&
-      (action.section === 'projects' || action.section === 'menu')
-    ) {
+    if (action.kind === 'descending' || action.kind === 'finished') {
       return (
         1 -
         MathUtils.smoothstep(
@@ -193,7 +206,8 @@ export class Motion {
 
   // The glass is traversable, but only perimeter tiles accept destinations.
   private acceptsFloorPoint(point: Point) {
-    if (this.plan.room !== 'projects') return true;
+    if (this.plan.room === 'lobby') return true;
+    if (this.plan.hasSign) return containsTile(point, 'center', this.plan);
     return (
       containsTile(point, 'center', this.plan) &&
       !onGlass(walkablePoint(point, 'center', this.plan))
@@ -218,7 +232,7 @@ export class Motion {
     }
     if ('exit' in destination) {
       if (
-        this.plan.room === 'projects' ||
+        this.plan.room !== 'lobby' ||
         !neighbor(this.screen, destination.exit)
       )
         return;
@@ -350,10 +364,14 @@ export class Motion {
     } else {
       // The platform floats up slightly before sinking into the shaft.
       this.height =
-        0.075 * MathUtils.smoothstep(action.elapsed, 0, 0.144) -
-        3.475 * MathUtils.smoothstep(action.elapsed, 0.144, descentSeconds);
-      const fade = action.section === 'projects' || action.section === 'menu';
-      if (action.elapsed >= descentSeconds + (fade ? fadeSeconds : 0))
+        0.075 * MathUtils.smoothstep(action.elapsed, 0, levitationSeconds) -
+        3.475 *
+          MathUtils.smoothstep(
+            action.elapsed,
+            levitationSeconds,
+            descentSeconds,
+          );
+      if (action.elapsed >= descentSeconds + fadeSeconds)
         action.kind = 'finished';
     }
   }

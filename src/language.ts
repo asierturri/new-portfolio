@@ -6,7 +6,7 @@ export function currentLanguage(): Language {
   return document.documentElement.lang === 'en' ? 'en' : 'es';
 }
 
-function applyLanguage(language: Language) {
+export function applyLanguage(language: Language) {
   document.documentElement.lang = language;
   for (const node of document.querySelectorAll<HTMLElement>('[data-en]')) {
     node.dataset.es ??= node.textContent ?? '';
@@ -14,6 +14,7 @@ function applyLanguage(language: Language) {
   }
   const button = document.querySelector<HTMLButtonElement>('[data-language]');
   if (button) {
+    button.hidden = false;
     const label = language === 'es' ? 'Cambiar a inglés' : 'Switch to Spanish';
     button.title = label;
     button.setAttribute('aria-label', label);
@@ -40,11 +41,11 @@ export function setupLanguage() {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) restore();
   });
-  const button = document.querySelector<HTMLButtonElement>('[data-language]');
-  if (!button) return;
-  button.hidden = false;
-  button.addEventListener('click', () => {
-    if (!button.closest('[data-ready]')) toggleLanguage();
+  document.addEventListener('click', (event) => {
+    const button =
+      event.target instanceof Element &&
+      event.target.closest('[data-language]');
+    if (button && !button.closest('[data-ready]')) toggleLanguage();
   });
 }
 

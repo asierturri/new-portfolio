@@ -10,8 +10,9 @@ const percent = (value: number) => value * 100 + '%';
   data-terminal
   hidden
   style={{
-    width: percent(display.size / plan.width),
-    height: percent(display.size / plan.depth),
+    top: percent(0.5 + display.centerZ / plan.depth),
+    width: percent(display.worldWidth / plan.width),
+    height: percent(display.worldDepth / plan.depth),
   }}
 >
   {catalog.map((item, i) => (
@@ -34,7 +35,7 @@ const percent = (value: number) => value * 100 + '%';
     hidden
     style={{
       top: percent(display.back / display.height),
-      height: percent(36 / display.height),
+      height: percent(display.backHeight / display.height),
     }}
   >
     <span data-en="Back to projects">Volver a proyectos</span>
@@ -63,7 +64,6 @@ const percent = (value: number) => value * 100 + '%';
   [data-terminal] {
     position: absolute;
     left: 50%;
-    top: 50%;
     transform: translate(-50%, -50%);
     cursor: none;
     touch-action: manipulation;

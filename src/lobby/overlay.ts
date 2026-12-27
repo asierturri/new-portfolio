@@ -13,12 +13,15 @@ export function createOverlay(root: HTMLElement, plan: FloorPlan) {
     id,
     link: nav.querySelector<HTMLAnchorElement>(`[data-section="${id}"]`)!,
   }));
-  const flag = nav.querySelector<HTMLButtonElement>('[data-language]')!;
-  const mute = nav.querySelector<HTMLButtonElement>('[data-mute]')!;
-  const controls = [
-    { id: 'language', button: flag, point: plan.flag },
-    { id: 'mute', button: mute, point: plan.mute },
-  ] as const;
+  const flag = nav.querySelector<HTMLButtonElement>('[data-language]');
+  const mute = nav.querySelector<HTMLButtonElement>('[data-mute]');
+  const controls =
+    flag && mute
+      ? ([
+          { id: 'language', button: flag, point: plan.flag },
+          { id: 'mute', button: mute, point: plan.mute },
+        ] as const)
+      : [];
   const exits = (map ? directionIds : []).map((id) => ({
     id,
     button: root.querySelector<HTMLButtonElement>(`[data-exit="${id}"]`)!,
@@ -59,8 +62,8 @@ export function createOverlay(root: HTMLElement, plan: FloorPlan) {
     nav.inert = crossing;
     if (nav.hidden) return;
     const camera = motion.cameraCenter;
-    mute.hidden = false;
-    mute.setAttribute('aria-pressed', String(muted));
+    if (mute) mute.hidden = false;
+    mute?.setAttribute('aria-pressed', String(muted));
     for (const { button, point } of controls) {
       button.setAttribute('aria-disabled', String(motion.locked));
       button.style.setProperty(
@@ -105,7 +108,7 @@ export function createOverlay(root: HTMLElement, plan: FloorPlan) {
     nav.hidden = false;
     nav.inert = false;
     nav.removeAttribute('style');
-    mute.hidden = true;
+    if (mute) mute.hidden = true;
     if (desk) desk.hidden = true;
     for (const { button } of controls) {
       button.removeAttribute('aria-disabled');

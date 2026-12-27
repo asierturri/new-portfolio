@@ -1,0 +1,97 @@
+---
+import type { RoomId } from '../../lobby/floorPlan';
+import { sections } from '../../navigation';
+import SectionLinks from './SectionLinks.astro';
+import ProjectConsole from './ProjectConsole.astro';
+import ScreenMap from './ScreenMap.astro';
+interface Props {
+  room: RoomId;
+}
+const { room } = Astro.props;
+---
+
+{room === 'lobby' ? (
+  <h1 data-en="Asier Turrillo's portfolio">Portfolio de Asier Turrillo</h1>
+) : (
+  <h1 data-section-heading data-en={sections[room].en}>
+    {sections[room].title}
+  </h1>
+)}
+<SectionLinks room={room} />
+{room === 'lobby' ? (
+  <ScreenMap />
+) : room === 'projects' ? (
+  <ProjectConsole />
+) : (
+  <div class="notice">
+    <p class="fallback">Work in progress</p>
+    <button
+      hidden
+      type="button"
+      data-sign
+      aria-haspopup="dialog"
+      data-en="Read sign"
+    >
+      Leer cartel
+    </button>
+    <dialog aria-labelledby="message">
+      <p id="message">Work in progress</p>
+      <form method="dialog">
+        <button data-en="Close">Cerrar</button>
+      </form>
+    </dialog>
+  </div>
+)}
+<style>
+  .notice {
+    font:
+      2rem/1 'Jersey 10',
+      monospace;
+  }
+  :global([data-ready]) .fallback {
+    display: none;
+  }
+  [data-sign] {
+    position: absolute;
+    left: 50%;
+    bottom: 46%;
+    transform: translateX(-50%);
+    width: 9.1%;
+    height: 20%;
+    opacity: 0;
+    border: 0;
+    color: transparent;
+    background: transparent;
+  }
+  [data-sign]:focus-visible {
+    opacity: 1;
+    outline: 2px solid white;
+  }
+  /* The transparent modal keeps the 3D panel and its cursor visible. */
+  dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(100vw, 100dvh * 16 / 9);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: none;
+  }
+  dialog::backdrop {
+    background: transparent;
+    cursor: none;
+  }
+  dialog button {
+    position: absolute;
+    top: 54%;
+    left: 40%;
+    width: 20%;
+    height: 11%;
+    cursor: none;
+  }
+</style>

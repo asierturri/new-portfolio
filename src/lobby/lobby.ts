@@ -1,29 +1,77 @@
 import { bindTerminal } from '../projects/terminal';
-import { destinations } from '../navigation';
-import { toggleLanguage } from '../language';
+import { destinations, menuHref } from '../navigation';
+import { toggleLanguage, applyLanguage, currentLanguage } from '../language';
 import { createTileSound } from './tileSound';
 import { bindControls } from './controls';
-import { createFloorPlan, type Point } from './floorPlan';
+import { trackCursor } from './cursor';
+import { readingSpot } from './sign';
+import {
+  createFloorPlan,
+  isSectionRoom,
+  type RoomId,
+  type SectionRoom,
+  type SectionId,
+  type Point,
+} from './floorPlan';
 import { Motion, type Destination } from './motion';
 import { createOverlay } from './overlay';
 import { createView } from './scene';
 
 export function mountLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
   let stop: (() => void) | undefined;
-  function start() {
+  const sound = createTileSound();
+  const initial = root.dataset.room ?? '';
+  let room: RoomId = isSectionRoom(initial) ? initial : 'lobby';
+
+  // Swap only the room content so the audio context survives the trip.
+  function template(id: RoomId) {
+    return document.querySelector<HTMLTemplateElement>(
+      '[data-template="' + id + '"]',
+    )!.content;
+  }
+
+  function travel(section: SectionId) {
+    stop?.();
+    stop = undefined;
+    const source = room;
+    const outgoing = template(source);
+    for (const child of Array.from(root.childNodes)) {
+      if (child !== canvas) outgoing.append(child);
+    }
+    room = section === 'menu' ? 'lobby' : section;
+    root.append(template(room));
+    root.dataset.room = room;
+    history.pushState(
+      null,
+      '',
+      section === 'menu' && source !== 'lobby'
+        ? menuHref(source)
+        : destinations[section].href,
+    );
+    document.title = 'Portfolio';
+    applyLanguage(currentLanguage());
+    sound.syncVisibility();
+    const arrival = room === 'lobby' ? source : room;
+    if (arrival !== 'lobby') start(arrival);
+  }
+
+  function start(arriving?: SectionRoom) {
     if (stop) return;
     try {
-      stop = startLobby(root, canvas);
+      stop = startLobby(root, canvas, sound, travel, room, arriving);
     } catch (error) {
+      sound.dispose();
       console.warn('3D lobby unavailable. Using HTML navigation.', error);
     }
   }
 
   function unmount() {
+    sound.dispose();
     stop?.();
     stop = undefined;
   }
 
+  window.addEventListener('popstate', () => location.reload());
   window.addEventListener('pagehide', unmount);
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) start();
@@ -32,39 +80,54 @@ export function mountLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
   start();
 }
 
-function startLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
+function startLobby(
+  root: HTMLElement,
+  canvas: HTMLCanvasElement,
+  sound: ReturnType<typeof createTileSound>,
+  travel: (section: SectionId) => void,
+  room: RoomId,
+  arriving?: SectionRoom,
+) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const plan = createFloorPlan(
-    root.hasAttribute('data-projects') ? 'projects' : 'lobby',
-  );
+  const plan = createFloorPlan(room);
   const overlay = createOverlay(root, plan);
-  const view = createView(canvas, plan);
+  const dialog = root.querySelector('dialog');
+  const view = createView(canvas, plan, dialog);
   const events = new AbortController();
   const { signal } = events;
   const motion = new Motion(plan);
-  if (plan.room === 'lobby' && location.hash === '#projects') {
-    motion.moveInstantly(plan.lifts.projects.center);
+  const origin = location.hash.slice(1);
+  if (room === 'lobby' && isSectionRoom(origin)) {
+    motion.moveInstantly(plan.lifts[origin].center);
     history.replaceState(
       history.state,
       '',
       location.pathname + location.search,
     );
   }
-  if (
-    document.documentElement.hasAttribute('data-lift-entry') &&
-    !reducedMotion.matches
-  ) {
-    motion.startArrival();
-  }
-  document.documentElement.removeAttribute('data-lift-entry');
-  const sound = createTileSound();
+  if (arriving && !reducedMotion.matches) motion.startArrival(arriving);
   let frame = 0;
   let lastTime = 0;
 
   const panel = root.querySelector<HTMLElement>('[data-terminal]');
-  const terminal = panel ? bindTerminal(panel, signal, draw) : undefined;
+  const terminal = panel
+    ? bindTerminal(panel, signal, draw, sound.cue, reducedMotion)
+    : undefined;
+
+  const sign = root.querySelector<HTMLButtonElement>('[data-sign]');
+  let reading = false;
+  function readOnArrival() {
+    if (!reading || motion.action.kind !== 'idle') return;
+    reading = false;
+    motion.heading = Math.PI;
+    highlight = undefined;
+    dialog?.showModal();
+  }
 
   let highlight: Point | undefined;
+  const pointer = trackCursor(root, signal, () => {
+    if (!frame && !document.hidden) draw();
+  });
 
   function draw() {
     root.style.opacity = String(motion.roomOpacity);
@@ -77,6 +140,7 @@ function startLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
       sound.muted,
       highlight,
       terminal?.(motion.seated),
+      panel?.matches(':hover') && !panel.hidden ? undefined : pointer(),
     );
   }
 
@@ -102,6 +166,10 @@ function startLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
   }
 
   function animate(now: number) {
+    if (document.hidden) {
+      frame = requestAnimationFrame(animate);
+      return;
+    }
     const seconds = Math.max(0, Math.min((now - lastTime) / 1000, 0.06));
     lastTime = now;
     const before = motion.switchProgress;
@@ -114,24 +182,11 @@ function startLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
       motion.switchProgress >= 0.5
     )
       toggleLanguage();
-    const marking = draw();
+    readOnArrival();
+    const pressing = draw();
     if (motion.action.kind === 'finished') {
-      const section = motion.action.section;
-      if (section === 'projects' || section === 'menu') {
-        try {
-          sessionStorage.setItem(
-            'lift-entry',
-            new URL(
-              destinations[section].href,
-              location.origin,
-            ).pathname.replace(/\/$/, '') || '/',
-          );
-        } catch {
-          // A blocked storage API must not prevent navigation.
-        }
-      }
-      window.location.assign(destinations[section].href);
-    } else if (motion.action.kind !== 'idle' || marking) {
+      travel(motion.action.section);
+    } else if (motion.action.kind !== 'idle' || pressing) {
       frame = requestAnimationFrame(animate);
     } else {
       frame = 0;
@@ -142,20 +197,26 @@ function startLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
     if (motion.locked) return;
     const tile = motion.targetFor(destination);
     if (!tile) return;
+    reading = destination === readingSpot;
     sound.play(tile);
     if (reducedMotion.matches) {
       if (typeof destination === 'string') {
-        window.location.assign(destinations[destination].href);
+        window.location.assign(
+          destination === 'menu' && room !== 'lobby'
+            ? menuHref(room)
+            : destinations[destination].href,
+        );
       } else {
         highlight = undefined;
         motion.moveInstantly(destination);
+        readOnArrival();
         draw();
       }
       return;
     }
     const target = motion.walk(destination);
     if (!target) return;
-    view.mark(target);
+    view.press(target);
     startAnimation();
   }
 
@@ -172,9 +233,10 @@ function startLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
     events.abort();
     root.removeAttribute('data-ready');
     root.style.removeProperty('opacity');
+    if (sign) sign.hidden = true;
+    dialog?.close();
     overlay.reset();
     view.dispose();
-    sound.dispose();
   }
 
   try {
@@ -214,6 +276,13 @@ function startLobby(root: HTMLElement, canvas: HTMLCanvasElement) {
         },
         { signal },
       );
+    }
+    if (sign) {
+      sign.hidden = false;
+      sign.addEventListener('click', () => requestWalk(readingSpot), {
+        signal,
+      });
+      dialog?.addEventListener('close', draw, { signal });
     }
     bindControls({
       canvas,

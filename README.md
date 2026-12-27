@@ -27,9 +27,11 @@ Abre la dirección local que muestra Astro. Detén el servidor con Ctrl+C antes 
 
 ## Navegación
 
-Astro genera las rutas a partir de `src/pages/`. Si cambias una ruta, actualiza también su enlace en `src/navigation.ts`. La portada muestra esos enlaces mediante `src/components/lobby/SectionLinks.astro`. Cada sección puede incluir contenido dentro de `<SectionLayout>` después del título.
+Astro genera las rutas a partir de `src/pages/`. Si cambias una ruta, actualiza también su enlace en `src/navigation.ts`. La portada muestra esos enlaces mediante `src/components/lobby/SectionLinks.astro`. Las cuatro rutas comparten `Stage.astro`. Las salas de Sobre mí y Enlaces muestran un cartel provisional, con el mismo aviso en HTML si falta WebGL.
 
 ## Sala de Proyectos
+
+Durante el viaje en ascensor, `Stage.astro` permite intercambiar las dos salas sin perder el contexto de audio activado por el clic. Ambas rutas siguen abriendo directamente. La consola usa efectos de tubo y sonidos breves que respetan los ajustes de movimiento y silencio.
 
 En `/proyectos`, pulsa la mesa a la derecha de la baldosa de llegada. El personaje se sienta y enciende la pantalla. Elige una fila con el ratón, tacto o las flechas y Enter. Escape vuelve al listado. Para apagar la pantalla, camina a otra baldosa. Menú devuelve al personaje al acceso de Proyectos del vestíbulo.
 
@@ -43,9 +45,9 @@ Al redimensionar, CSS escala todo el marco y centra la imagen sobre negro. La ca
 
 ## Vestíbulo 3D
 
-La luz disminuye en la esquina inferior izquierda, donde apenas se distingue al personaje tanto al inicio como al regresar. Al pasar el ratón se ilumina la baldosa de destino. Haz clic o toca para que cuatro flechas curvas marquen su centro. El personaje camina en línea recta y puedes cambiar su rumbo durante la marcha.
+La luz disminuye en la esquina inferior izquierda, donde apenas se distingue al personaje tanto al inicio como al regresar. Al pasar el ratón se ilumina la baldosa de destino. Al hacer clic o tocar, la baldosa se hunde ligeramente y recupera su altura. El personaje camina en línea recta y puedes cambiar su rumbo durante la marcha.
 
-Las baldosas de Proyectos, Sobre mí y Enlaces funcionan como ascensores. Al llegar al centro, el personaje baja con la plataforma y se abre la sección. Los rótulos e iconos están tallados en la superficie. Los surcos oscuros contrastan con la piedra gris clara y reciben la iluminación de la escena. Los enlaces HTML funcionan también durante la carga y sin WebGL. Con movimiento reducido se entra directamente y se desactivan los parpadeos y las flechas animadas.
+Las baldosas de Proyectos, Sobre mí y Enlaces funcionan como ascensores. Al llegar al centro, el personaje baja con la plataforma y se abre la sección. Los rótulos e iconos están tallados en la superficie. Los surcos oscuros contrastan con la piedra gris clara y reciben la iluminación de la escena. Los enlaces HTML funcionan también durante la carga y sin WebGL. Con movimiento reducido se entra directamente y se desactivan los parpadeos y las pulsaciones animadas.
 
 Cada pulsación válida reproduce una nota suave con Web Audio. La altura depende de la posición de la baldosa en el mundo. El grabado pixel art de Asier Turrillo mantiene una letra por baldosa en todo el rango de tamaños.
 
@@ -58,7 +60,7 @@ Pulsa una baldosa de la pantalla vecina visible en el borde para cruzar. Con el 
 - `src/lobby/motion.ts` controla el recorrido, los tiempos y la transición entre estados. Las pruebas están en `tests/motion.test.mjs`.
 - `src/lobby/scene.ts` gestiona la cámara, el raycasting y los recursos de Three.js. `room.ts`, `character.ts` y `lift.ts` construyen la geometría. `dither.ts` aplica una matriz Bayer de 4 × 4 al renderizado de baja resolución.
 - `src/lobby/lobby.ts` conecta los eventos del navegador, la animación y la navegación. En reposo, la respiración y la iluminación se actualizan a menor frecuencia. Ambas se suspenden al ocultar la pestaña o activar el movimiento reducido.
-- `src/lobby/controls.ts` conecta el ratón, el teclado y el tacto con los destinos. `marker.ts` anima las cuatro flechas.
+- `src/lobby/controls.ts` conecta el ratón, el teclado y el tacto con los destinos. `tileMotion.ts` anima la pulsación de la piedra y el giro de los controles.
 
 ## Dependencias
 

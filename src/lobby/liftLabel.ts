@@ -14,6 +14,7 @@ export function createLiftLabel(
   surface: Surface,
 ) {
   const context = createMask(360);
+
   drawLetters(
     context,
     language === 'en' ? destinations[id].en : destinations[id].title,

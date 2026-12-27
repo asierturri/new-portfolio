@@ -17,7 +17,7 @@ El portfolio tiene dos entradas. Desde el CV se podrá abrir directamente la fic
 ## Fase 1. Vestíbulo jugable · completada
 
 - [x] Construir cinco pantallas en cruz. El centro contiene los tres accesos. Las cuatro exteriores están vacías y solo conectan con el centro. El minimapa indica la posición actual.
-- [x] Iluminar la baldosa de destino bajo el cursor. Al pulsar, cuatro flechas curvas convergen sobre su centro y suena una nota suave asociada a sus coordenadas.
+- [x] Iluminar la baldosa de destino bajo el cursor. Al pulsar, suena la nota de la baldosa y la piedra baja 0,34 unidades, se mantiene 55 ms y regresa a su altura en un ciclo de 320 ms.
 - [x] Mantener Do mayor continuo entre pantallas. Generar el [mapa de notas](docs/mapa-de-notas.md) con `npm run map:notes` para diseñar secretos fuera del sitio público.
 - [x] Caminar en línea recta al centro elegido. Una nueva selección cambia el rumbo desde la posición actual. Cruzar pulsando una baldosa visible de la pantalla contigua. El vacío y las diagonales inaccesibles no responden.
 - [x] Al seleccionar una sección, llegar al centro del ascensor, levitar y descender. Bloquear los nuevos destinos durante el descenso y navegar una sola vez.
@@ -32,6 +32,7 @@ El portfolio tiene dos entradas. Desde el CV se podrá abrir directamente la fic
 - [x] Compartir la escala de cámara entre salas. Fundir a negro tras salir, revelar la nueva sala y bajar la plataforma junto al personaje. Verificado en Edge en ambos sentidos con baldosas de 96 px de ancho a 1056 × 594.
 - [x] Conectar la llegada E7 de Proyectos, los mandos F7 y el ascensor Menú D7 con regreso a E3 del vestíbulo. El cristal admite cruces con pasos propios y rechaza destinos.
 - [x] Mostrar una lista bilingüe y detalles en la pantalla 3D mientras el personaje está sentado. Compartir las tres entradas provisionales de `src/projects/catalog.ts` con la alternativa HTML.
+- [x] Abrir Sobre mí y Enlaces como salas de baldosas. El personaje se acerca al cartel de piedra con reloj de arena para leer «Work in progress». El panel centrado se dibuja debajo del cursor 3D. Cerrar o Escape devuelve el control. Menú en D7 regresa al ascensor de origen.
 - [ ] Reunir datos y recursos reales de un primer proyecto. Definir un identificador estable, título, descripción, aportación personal, tecnologías y enlaces o medios disponibles.
 - [ ] Migrar el catálogo provisional a una fuente común para el listado y las fichas con URL propia. Se propone una colección de Astro en `src/content/projects/` y la ruta `src/pages/proyectos/[slug].astro`. Ninguna de las dos existe todavía.
 - [ ] Mostrar una ficha completa, con título de página propio, enlace compartible y regreso al listado. Verificar acceso desde el CV, recarga y navegación sin JavaScript.
@@ -46,12 +47,16 @@ El portfolio tiene dos entradas. Desde el CV se podrá abrir directamente la fic
 - [x] Tallar letras de trazo vectorial grueso en los tres ascensores de piedra gris. Comprobar la legibilidad en reposo y al seleccionar el ascensor.
 - [x] Grabar PORTFOLIO, ASIER y TURRILLO en pixel art de 5 × 7 a razón de una letra por baldosa. Situar Sobre mí, Proyectos y Enlaces en la misma fila entre el título y el nombre. Mantener el encabezado para lectores de pantalla.
 - [x] Unificar el grosor de las baldosas, incluidos los cantos visibles al bajar los ascensores. Oscurecer los laterales hacia el vacío y atenuar gradualmente las pantallas laterales durante los cruces.
-- [x] Mostrar el grosor solo hacia abajo. Distribuir cinco grabados geométricos simétricos de bajo contraste entre las baldosas lisas con posiciones estables en las cinco pantallas.
-- [x] Usar una mano pixelada como cursor.
+- [x] Bajar el suelo sur al desplazarse al este u oeste para que no oculte el canto inferior de la columna visible del vestíbulo.
+- [x] Elevar las baldosas de sonido e idioma, girarlas rígidamente sobre el suelo y volver a encajarlas. El degradado sigue la altura del bloque.
+- [x] Mostrar el grosor solo hacia abajo. Mantener el mismo tono oscuro en los cantos del suelo, los ascensores y los controles giratorios. Distribuir cinco grabados geométricos simétricos de bajo contraste entre las baldosas lisas con posiciones estables en las cinco pantallas.
+- [x] Marcar el punto de clic con un rombo hueco sin emisión de luz. El terminal activo conserva su flecha.
 - [x] Mantener el humanoide sin rostro apenas visible en la esquina inferior izquierda. La sombra pertenece al lugar y vuelve a afectarle al regresar. Animar respiración, balanceo, articulaciones y apoyo de los pies.
 - [x] Grabar texto e iconos en los accesos con surcos más profundos sobre piedra clara, sin emisión de luz. La plataforma levita sin cables y baja con el personaje.
+- [x] Separar los pasos de piedra de los golpes de plataforma. Alternar el peso del talón y añadir un roce tenue de suela, conservando el paso de cristal.
 - [x] Activar un ambiente grave y tenue tras la primera pulsación válida. Sincronizar los pasos con los apoyos, el roce de piedra con la subida y bajada, los giros y los golpes de encaje con cada llegada. Pausar el audio al ocultar la pestaña.
 - [x] Silenciar todo el audio con la baldosa de altavoz H7, junto a la bandera I7. Compartir el giro sin mover los ascensores y recordar la preferencia en el navegador.
+- [x] Acompañar el giro con un roce grave y dos golpes suaves al soltar y encajar la baldosa. Atenuar los movimientos simultáneos de las plataformas traducidas.
 - [x] Apagar el roce de piedra y el giro al terminar la animación. En Edge, al cambiar de español a inglés y volver, solo el canal ambiental conservó volumen tras 800 ms de reposo.
 - [ ] Opcional. Probar un secreto en una pantalla exterior, como una baldosa que revele la historia de un prototipo descartado. Mantener el acceso principal independiente de este descubrimiento.
 
@@ -80,8 +85,24 @@ El portfolio tiene dos entradas. Desde el CV se podrá abrir directamente la fic
 
 ## Última verificación local
 
+Se comprobó en Edge el marco con el monitor encendido y apagado. El bisel interior sombrea la piedra para dar profundidad al cristal. El contorno curvo se suaviza antes de aplicar la misma trama Bayer y la misma paleta que en las baldosas. La junta exterior separa el marco del suelo.
+
+Proyectos tiene una luz ambiental más tenue. En Edge se verificó que al encender el monitor se iluminan el marco, las baldosas cercanas, la mesa y el personaje, con una luz independiente sobre los controles de sonido e idioma. La sombra inicial se limita al vestíbulo central.
+
+La baldosa de llegada en E7 es de piedra lisa. El acceso del vestíbulo mantiene su rótulo bilingüe.
+
+El terminal usa 400 × 245 píxeles lógicos y una textura de 1600 × 980. La lista y las fichas comparten las dimensiones de los controles con la capa HTML.
+
+La consola curva el cristal y las líneas de barrido, con sombra en el borde interior. El puntero y las zonas de selección comparten la misma curvatura. Se verificó en Edge con ratón, teclado y tacto simulado.
+
+En Proyectos, la textura de 1088 × 784 se compone sobre el cristal con líneas de barrido, reflejo y sombreado periférico. Se comprobó en Edge a 1920 × 1080 el listado, el detalle, el cambio de idioma y el regreso al menú.
+
+El descenso combina aire filtrado y un zumbido grave que se atenúan al frenar. Se midieron por separado el sonido de llegada y el golpe de frecuencias medias en Edge con reproducción automática restringida. Ambos dieron señal en los dos sentidos del viaje, sin recrear el contexto de audio.
+
+La consola usa texto monoespaciado, apertura y cierre de tubo y sonidos de navegación. En Edge se verificaron ambas lenguas, teclado, ratón y tacto simulado. Con reproducción automática restringida se midió señal durante el descenso y el impacto. El intercambio de salas conserva el contexto de audio activo.
+
 El ascensor entra desde fuera del encuadre tras el fundido y baja en 1,55 s. En Edge se verificó en ambos sentidos la activación del roce durante el descenso y un único impacto con resonancia grave de 240 ms al encajar.
 
-Pasaron `npm test` (27 pruebas), `npm run format:check` y `npm run build` con las cuatro páginas estáticas. Las comprobaciones de ventana y navegación se ejecutaron en Edge sobre una vista previa de producción. Las pruebas de Node cubren las reglas del plano, el movimiento, los ascensores, las conexiones, los pasos y las notas. En Edge se verificaron Do4 con ratón, La4 con tacto simulado y Mi5 al cruzar al este. También se comprobó el silencio con ratón, teclado y tacto simulado, incluida la persistencia tras recargar y volver de Proyectos. Los pasos de navegador se describen en [AGENTS.md](AGENTS.md).
+Pasaron `npm test` (28 pruebas), `npm run format:check` y `npm run build` con las cuatro páginas estáticas. Las comprobaciones de ventana y navegación se ejecutaron en Edge sobre una vista previa de producción. Las pruebas de Node cubren las reglas del plano, el movimiento, los ascensores, las conexiones, los pasos y las notas. En Edge se verificaron Do4 con ratón, La4 con tacto simulado y Mi5 al cruzar al este. También se comprobó el silencio con ratón, teclado y tacto simulado, incluida la persistencia tras recargar y volver de Proyectos. Los pasos de navegador se describen en [AGENTS.md](AGENTS.md).
 
-En Proyectos se comprobó el recorrido desde la portada hasta el ascensor de vuelta, la lista y sus detalles, la navegación con teclado, el tacto simulado, el movimiento reducido y el acceso sin JavaScript. Al cruzar las cinco filas de cristal se detectaron diez pasos de vidrio. Pulsar la pantalla apagada no activó ninguna nota.
+En Proyectos se comprobó el recorrido desde la portada hasta el ascensor de vuelta, la lista y sus detalles, la navegación con teclado, el tacto simulado, el movimiento reducido y el acceso sin JavaScript. El monitor ocupa B1–H6. Las 42 posiciones de cristal se pueden atravesar sin admitir destinos. Pulsar la pantalla apagada no activó ninguna nota.

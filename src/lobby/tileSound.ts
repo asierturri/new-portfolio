@@ -1,3 +1,4 @@
+import { playConsoleCue, type ConsoleCue } from '../projects/consoleSound.ts';
 import { tileSize, type Point } from './floorPlan.ts';
 import type { Motion } from './motion';
 import { createStoneSound } from './stoneSound.ts';
@@ -75,18 +76,16 @@ export function createTileSound() {
         // Keep the preference for this visit even if storage is blocked.
       }
     },
+    cue(name: ConsoleCue) {
+      if (!context || muted) return;
+      try {
+        playConsoleCue(context, name);
+      } catch {
+        dispose();
+      }
+    },
     update(motion: Motion) {
       try {
-        // The arrival runs in a new document, before the first local click.
-        if (
-          motion.action.kind === 'arriving' &&
-          !muted &&
-          window.AudioContext
-        ) {
-          context ??= new AudioContext();
-          if (context.state === 'running')
-            effects ??= createStoneSound(context);
-        }
         effects?.(motion);
       } catch {
         dispose();

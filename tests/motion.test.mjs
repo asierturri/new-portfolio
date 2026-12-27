@@ -1,3 +1,4 @@
+import { createTilePresses, flipPose } from '../src/lobby/tileMotion.ts';
 import { tileFrequency, tileMidi } from '../src/lobby/tileSound.ts';
 import { footfalls } from '../src/lobby/stoneSound.ts';
 import { legPose, legSegment } from '../src/lobby/gait.ts';
@@ -70,23 +71,85 @@ function advanceUntil(motion, phase) {
   assert.fail(`Expected ${phase}, still in ${motion.action.kind}`);
 }
 
+test('controls rise before turning and settle after the half turn', () => {
+  const thickness = 1.25;
+  assert.deepEqual(flipPose(0, thickness), { height: 0, turn: 0 });
+  assert.equal(flipPose(0.2, thickness).turn, 0);
+  assert.ok(flipPose(0.5, thickness).height > thickness);
+  assert.equal(flipPose(0.5, thickness).turn, 0.5);
+  assert.equal(flipPose(0.8, thickness).turn, 1);
+  assert.deepEqual(flipPose(1, thickness), { height: 0, turn: 1 });
+});
+
+test('overlapping presses return each tile to rest independently', () => {
+  const presses = createTilePresses();
+  const a = { x: 0, z: 0 };
+  const b = { x: 2, z: 0 };
+  presses.press(a, 0);
+  presses.update(80);
+  const height = presses.heightAt(a);
+  assert.ok(height < 0);
+  presses.press(a, 80);
+  presses.update(80);
+  presses.press(b, 160);
+  assert.equal(presses.heightAt(a), height);
+  presses.update(175);
+  const bottom = presses.heightAt(a);
+  assert.ok(bottom < -0.3);
+  presses.update(220);
+  assert.equal(presses.heightAt(a), bottom);
+  assert.equal(presses.update(405), true);
+  assert.equal(presses.heightAt(a), 0);
+  assert.ok(presses.heightAt(b) < 0);
+  assert.equal(presses.update(485), false);
+  assert.equal(presses.heightAt(b), 0);
+});
+
+test('notice rooms have a single return lift and no adjacent screens', () => {
+  for (const id of ['about', 'links']) {
+    const room = createFloorPlan(id);
+    const motion = new Motion(room);
+    assert.deepEqual(
+      room.activeLifts.map((lift) => lift.id),
+      ['menu'],
+    );
+    assert.deepEqual(motion.targetFor('menu'), { x: -2, z: 6 });
+    assert.equal(motion.floorDestination({ x: 10, z: 0 }), undefined);
+    assert.equal(
+      motion.targetFor({ exit: 'north', point: room.start }),
+      undefined,
+    );
+    motion.startArrival();
+    assert.equal(motion.action.section, id);
+    advanceUntil(motion, 'idle');
+    motion.walk({ x: 0, z: 2 });
+    advanceUntil(motion, 'idle');
+    assert.deepEqual(motion.position, { x: 0, z: 2 });
+    motion.walk('menu');
+    advanceUntil(motion, 'finished');
+    const lobby = new Motion(plan);
+    lobby.startArrival(id);
+    assert.deepEqual(lobby.position, plan.lifts[id].center);
+  }
+});
+
 test('the projects display can be crossed but cannot be a destination', () => {
   const room = createFloorPlan('projects');
   const motion = new Motion(room);
   assert.deepEqual(motion.position, { x: 0, z: 6 });
-  for (let x = -4; x <= 4; x += tileSize) {
-    for (let z = -4; z <= 4; z += tileSize) {
+  for (let x = -6; x <= 6; x += tileSize) {
+    for (let z = -6; z <= 4; z += tileSize) {
       assert.equal(motion.floorDestination({ x, z }), undefined);
       assert.equal(motion.walk({ x, z }), undefined);
     }
   }
   assert.equal(motion.floorDestination({ x: 10, z: 0 }), undefined);
   assert.equal(motion.walk({ exit: 'north', point: room.start }), undefined);
-  motion.walk({ x: 0, z: -6 });
+  motion.walk({ x: 8, z: -6 });
   motion.update(0.75);
   assert.equal(motion.onGlass, true);
   advanceUntil(motion, 'idle');
-  assert.deepEqual(motion.position, { x: 0, z: -6 });
+  assert.deepEqual(motion.position, { x: 8, z: -6 });
   assert.equal(motion.onGlass, false);
 });
 
@@ -393,7 +456,7 @@ test('north and east advance one natural note across the entire floor', () => {
 test('footfalls follow both feet and pause with the player during a switch', () => {
   const motion = new Motion(plan);
   motion.walk({ x: motion.position.x + tileSize, z: motion.position.z });
-  motion.update(0.06);
+  motion.update(0.07);
   assert.equal(footfalls(motion.stride), 0);
   motion.update(0.01);
   assert.equal(footfalls(motion.stride), 1);
@@ -404,13 +467,13 @@ test('footfalls follow both feet and pause with the player during a switch', () 
   assert.equal(footfalls(motion.stride), 2);
 });
 
-test('the desktop walking cadence stays fixed at 250 ms per tile', () => {
+test('the desktop walking cadence stays fixed at 300 ms per tile', () => {
   const motion = new Motion(plan);
   motion.walk({ x: motion.position.x + tileSize, z: motion.position.z });
   const start = motion.position.x;
-  motion.update(0.125);
+  motion.update(0.15);
   assert.equal(motion.position.x, start + tileSize / 2);
-  motion.update(0.125);
+  motion.update(0.15);
   assert.equal(motion.action.kind, 'idle');
 });
 

@@ -1,46 +1,33 @@
 ---
 import { sceneAspect } from '../../lobby/floorPlan';
-import { sitePath } from '../../paths';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import SectionLinks from './SectionLinks.astro';
-import ScreenMap from './ScreenMap.astro';
-import ProjectConsole from './ProjectConsole.astro';
+import RoomContent from './RoomContent.astro';
+import { sections } from '../../navigation';
+import type { RoomId } from '../../lobby/floorPlan';
 import '@fontsource/jersey-10/latin-400.css';
-const { projects = false } = Astro.props;
+interface Props {
+  room?: RoomId;
+}
+const { room = 'lobby' } = Astro.props;
+const rooms: RoomId[] = ['lobby', 'projects', 'about', 'links'];
 ---
 
-<BaseLayout title={projects ? 'Proyectos | Portfolio' : 'Portfolio'}>
-  <script is:inline>
-    // Consume this one-shot handoff before the HTML fallback can flash.
-    try {
-      const entry = sessionStorage.getItem('lift-entry');
-      sessionStorage.removeItem('lift-entry');
-      if (entry === (location.pathname.replace(/\/$/, '') || '/')) {
-        const html = document.documentElement;
-        html.setAttribute('data-lift-entry', '');
-        setTimeout(() => html.removeAttribute('data-lift-entry'), 4000);
-      }
-    } catch {}
-  </script>
+<BaseLayout
+  title={room === 'lobby' ? 'Portfolio' : sections[room].title + ' | Portfolio'}
+>
+  {rooms.map((id) => (
+    <template data-template={id}>
+      {id !== room && <RoomContent room={id} />}
+    </template>
+  ))}
   <div
     class="lobby"
     data-lobby
-    data-projects={projects || undefined}
-    style={{
-      '--scene-aspect': sceneAspect,
-      '--hand-cursor': `url('${sitePath('/hand.svg')}')`,
-    }}
+    data-room={room}
+    style={{ '--scene-aspect': sceneAspect }}
   >
     <canvas aria-hidden="true"></canvas>
-    {projects ? (
-      <h1 data-section-heading data-en="Projects">
-        Proyectos
-      </h1>
-    ) : (
-      <h1 data-en="Asier Turrillo's portfolio">Portfolio de Asier Turrillo</h1>
-    )}
-    <SectionLinks projects={projects} />
-    {projects ? <ProjectConsole /> : <ScreenMap />}
+    <RoomContent room={room} />
   </div>
 </BaseLayout>
 
@@ -61,10 +48,6 @@ const { projects = false } = Astro.props;
 </script>
 
 <style>
-  :global(html[data-lift-entry]) .lobby:not([data-ready]) {
-    opacity: 0;
-  }
-
   :global(main:has([data-lobby])) {
     display: grid;
     place-items: center;
@@ -94,13 +77,13 @@ const { projects = false } = Astro.props;
     aspect-ratio: var(--scene-aspect);
   }
 
-  .lobby[data-projects]:not([data-ready]) {
+  .lobby[data-room='projects']:not([data-ready]) {
     overflow-y: auto;
     align-content: start;
     row-gap: 1rem;
   }
 
-  h1 {
+  .lobby :global(h1) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -119,14 +102,8 @@ const { projects = false } = Astro.props;
     image-rendering: pixelated;
   }
 
-  [data-ready] canvas,
-  [data-ready] :global(a),
-  [data-ready] :global([data-language]),
-  [data-ready] :global([data-desk]),
-  [data-ready] :global([data-mute]) {
-    cursor:
-      var(--hand-cursor) 11 1,
-      pointer;
+  [data-ready][data-cursor] :global(*) {
+    cursor: none;
   }
 
   [data-ready] canvas {

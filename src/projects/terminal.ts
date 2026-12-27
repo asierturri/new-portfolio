@@ -1,6 +1,7 @@
 import { currentLanguage } from '../language';
+import type { ConsoleCue } from './consoleSound';
 import { catalog } from './catalog';
-import { display } from './displayLayout';
+import { display, displayPoint } from './displayLayout';
 import type { DisplayState } from './display';
 
 // Native buttons mirror the interactive regions of the Three.js texture.
@@ -8,12 +9,15 @@ export function bindTerminal(
   panel: HTMLElement,
   signal: AbortSignal,
   redraw: () => void,
+  cue: (name: ConsoleCue) => void,
+  reduced: MediaQueryList,
 ) {
   const rows = [...panel.querySelectorAll<HTMLButtonElement>('[data-item]')];
   const back = panel.querySelector<HTMLButtonElement>('[data-back]')!;
   const reader = panel.querySelector<HTMLElement>('[aria-live]')!;
-  const state: DisplayState = { selected: null, hover: null };
+  const state: DisplayState = { selected: null, hover: null, power: 0 };
   let language = currentLanguage();
+  let lastTime = 0;
   let frame = 0;
   function refresh() {
     if (!frame)
@@ -24,6 +28,7 @@ export function bindTerminal(
   }
 
   function select(index: number | null) {
+    if (!panel.hidden) cue(index === null ? 'back' : 'open');
     const previous = state.selected;
     const keyboard = document.activeElement?.matches(':focus-visible');
     state.selected = index;
@@ -39,15 +44,47 @@ export function bindTerminal(
     refresh();
   }
 
+  function pointerAt(event: MouseEvent) {
+    const rect = panel.getBoundingClientRect();
+    return displayPoint(
+      (event.clientX - rect.left) / rect.width,
+      (event.clientY - rect.top) / rect.height,
+    );
+  }
+
+  function hit({ x, y }: ReturnType<typeof displayPoint>) {
+    if (x < 8 || x > display.width - 8) return null;
+    if (state.selected !== null)
+      return y >= display.back && y < display.back + display.backHeight
+        ? -1
+        : null;
+    const row = Math.floor((y - display.firstRow) / display.rowHeight);
+    return rows[row] ? row : null;
+  }
+
+  panel.addEventListener(
+    'click',
+    (event) => {
+      if (!event.detail) return;
+      const index = hit(pointerAt(event));
+      if (index !== null) select(index < 0 ? null : index);
+    },
+    { signal },
+  );
+
   for (const [index, button] of [...rows, back].entries()) {
     button.addEventListener(
       'click',
-      () => select(button === back ? null : index),
+      (event) => {
+        if (!event.detail) select(button === back ? null : index);
+      },
       { signal },
     );
     button.addEventListener(
       'focus',
       () => {
+        if (button.matches(':focus-visible') && state.hover !== index)
+          cue('move');
         state.hover = index;
         refresh();
       },
@@ -81,18 +118,10 @@ export function bindTerminal(
     'pointermove',
     (event) => {
       if (event.pointerType === 'touch') return;
-      const rect = panel.getBoundingClientRect();
-      state.pointer = {
-        x: Math.floor(
-          ((event.clientX - rect.left) * display.width) / rect.width,
-        ),
-        y: Math.floor(
-          ((event.clientY - rect.top) * display.height) / rect.height,
-        ),
-      };
-      const button =
-        event.target instanceof Element ? event.target.closest('button') : null;
-      state.hover = button ? rows.indexOf(button) : null;
+      state.pointer = pointerAt(event);
+      const hover = hit(state.pointer);
+      if (hover !== null && hover !== state.hover) cue('move');
+      state.hover = hover;
       refresh();
     },
     { signal },
@@ -114,12 +143,24 @@ export function bindTerminal(
   });
 
   return function update(seated: boolean) {
+    const now = performance.now();
+    if (seated === panel.hidden) {
+      cue(seated ? 'on' : 'off');
+      lastTime = now;
+    }
+    const delta = reduced.matches ? 1 : (now - lastTime) / (seated ? 410 : 300);
+    lastTime = now;
+    state.power = seated
+      ? Math.min(1, state.power + delta)
+      : Math.max(0, state.power - delta);
+    if (state.power !== Number(seated)) refresh();
     if (!seated) {
       if (!panel.hidden) {
         panel.hidden = true;
         state.pointer = undefined;
-        select(null);
       }
+      if (state.power > 0) return state;
+      if (state.selected !== null) select(null);
       return;
     }
     if (panel.hidden) {

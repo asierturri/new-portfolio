@@ -16,7 +16,11 @@ export const sections = {
   links: { title: 'Enlaces', en: 'Links', href: sitePath('/enlaces') },
 } as const satisfies Record<string, Section>;
 
+export function menuHref(room: keyof typeof sections) {
+  return sitePath(`/#${room}`);
+}
+
 export const destinations = {
   ...sections,
-  menu: { title: 'Menú', en: 'Menu', href: sitePath('/#projects') },
+  menu: { title: 'Menú', en: 'Menu', href: menuHref('projects') },
 };

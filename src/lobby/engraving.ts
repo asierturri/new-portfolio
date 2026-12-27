@@ -3,7 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { tileSize } from './floorPlan.ts';
 
-const tileWidth = tileSize - 0.038;
+export const tileGap = 0.038;
+export const stoneEdgeBrightness = 0.018;
+const tileWidth = tileSize - tileGap;
 const tileHeight = 0.18;
 const bevelRadius = 0.052;
 

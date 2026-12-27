@@ -2,15 +2,12 @@ import { MeshLambertMaterial, Vector2 } from 'three';
 import { tileSize, type Point } from './floorPlan';
 
 // A shared light falloff in world space, including instanced floor geometry.
-export function createSurfaceLighting() {
-  const corner = new Vector2();
-
-  function placeShadow(start: Point) {
-    corner.set(start.x, start.z);
-  }
+export function createSurfaceLighting(start?: Point) {
+  const corner = start && new Vector2(start.x, start.z);
 
   function surface(color = 0xffffff) {
     const material = new MeshLambertMaterial({ color });
+    if (!corner) return material;
     material.onBeforeCompile = (shader) => {
       shader.uniforms.shadowCorner = { value: corner };
       shader.uniforms.tileSize = { value: tileSize };
@@ -38,7 +35,7 @@ export function createSurfaceLighting() {
     return material;
   }
 
-  return { placeShadow, surface };
+  return { surface };
 }
 
 export type Surface = ReturnType<typeof createSurfaceLighting>['surface'];
